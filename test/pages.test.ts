@@ -92,7 +92,7 @@ test('page fails on a data-t with no string', () => {
 });
 
 test('pages link to each other when the origin is known', () => {
-  const html = page(template, 'es', 'https://example.com');
+  const html = page(template, 'es', undefined, 'https://example.com');
   assert.ok(html.includes('<link rel="canonical" href="https://example.com/es/">'));
   assert.ok(html.includes('<link rel="alternate" hreflang="en" href="https://example.com/en/">'));
   assert.ok(
@@ -105,6 +105,209 @@ test('pages link to each other when the origin is known', () => {
 
 test('without the origin there are no links to alternates', () => {
   assert.ok(!page(template, 'en').includes('hreflang'));
+});
+
+// Each distance page, with the text it is found by and the distance and goal it opens on.
+const DISTANCE_PAGES = [
+  {
+    locale: 'en',
+    preset: '5k',
+    path: 'en/5k/',
+    en: 'en/5k/',
+    es: 'es/5k/',
+    title: '5K pace calculator',
+    description:
+      'Pace per km, finish time and 1 km splits for a 5K (5 km), with the world records.',
+    heading: '5K pace calculator: finish time and 1 km splits',
+    form: { checked: ['5k'], time: '2500', pace: '500' },
+  },
+  {
+    locale: 'en',
+    preset: '10k',
+    path: 'en/10k/',
+    en: 'en/10k/',
+    es: 'es/10k/',
+    title: '10K pace calculator',
+    description:
+      'Pace per km, finish time and 1 km splits for a 10K (10 km), with the world records.',
+    heading: '10K pace calculator: finish time and 1 km splits',
+    form: { checked: ['10k'], time: '5000', pace: '500' },
+  },
+  {
+    locale: 'en',
+    preset: 'half',
+    path: 'en/half-marathon/',
+    en: 'en/half-marathon/',
+    es: 'es/media-maraton/',
+    title: 'Half marathon pace calculator',
+    description:
+      'Pace per km, finish time and 1 km splits for a half marathon (21.0975 km), with the world records.',
+    heading: 'Half marathon pace calculator: finish time and 1 km splits',
+    form: { checked: ['half'], time: '14500', pace: '459' },
+  },
+  {
+    locale: 'en',
+    preset: 'marathon',
+    path: 'en/marathon/',
+    en: 'en/marathon/',
+    es: 'es/maraton/',
+    title: 'Marathon pace calculator',
+    description:
+      'Pace per km, finish time and 1 km splits for a marathon (42.195 km), with the world records.',
+    heading: 'Marathon pace calculator: finish time and 1 km splits',
+    form: { checked: ['marathon'], time: '33000', pace: '459' },
+  },
+  {
+    locale: 'es',
+    preset: '5k',
+    path: 'es/5k/',
+    en: 'en/5k/',
+    es: 'es/5k/',
+    title: 'Calculadora de ritmo para 5K',
+    description:
+      'Ritmo por km, tiempo final y parciales de 1 km para un 5K (5 km), con los récords mundiales.',
+    heading: 'Calculadora de ritmo para 5K: tiempo final y parciales de 1 km',
+    form: { checked: ['5k'], time: '2500', pace: '500' },
+  },
+  {
+    locale: 'es',
+    preset: '10k',
+    path: 'es/10k/',
+    en: 'en/10k/',
+    es: 'es/10k/',
+    title: 'Calculadora de ritmo para 10K',
+    description:
+      'Ritmo por km, tiempo final y parciales de 1 km para un 10K (10 km), con los récords mundiales.',
+    heading: 'Calculadora de ritmo para 10K: tiempo final y parciales de 1 km',
+    form: { checked: ['10k'], time: '5000', pace: '500' },
+  },
+  {
+    locale: 'es',
+    preset: 'half',
+    path: 'es/media-maraton/',
+    en: 'en/half-marathon/',
+    es: 'es/media-maraton/',
+    title: 'Calculadora de ritmo para media maratón',
+    description:
+      'Ritmo por km, tiempo final y parciales de 1 km para una media maratón (21,0975 km), con los récords mundiales.',
+    heading: 'Calculadora de ritmo para media maratón: tiempo final y parciales de 1 km',
+    form: { checked: ['half'], time: '14500', pace: '459' },
+  },
+  {
+    locale: 'es',
+    preset: 'marathon',
+    path: 'es/maraton/',
+    en: 'en/marathon/',
+    es: 'es/maraton/',
+    title: 'Calculadora de ritmo para maratón',
+    description:
+      'Ritmo por km, tiempo final y parciales de 1 km para un maratón (42,195 km), con los récords mundiales.',
+    heading: 'Calculadora de ritmo para maratón: tiempo final y parciales de 1 km',
+    form: { checked: ['marathon'], time: '33000', pace: '459' },
+  },
+] as const;
+
+for (
+  const { locale, preset, path, en, es, title, description, heading, form } of DISTANCE_PAGES
+) {
+  test(`/${path} has its own title, description and heading`, () => {
+    const html = page(template, locale, preset);
+
+    assert.deepEqual(
+      {
+        title: html.match(/<title>([^<]*)<\/title>/)![1],
+        description: html.match(/<meta name="description" content="([^"]*)">/)![1],
+        heading: html.match(/<h1 class="sr">([^<]*)<\/h1>/)![1],
+      },
+      { title, description, heading },
+    );
+  });
+
+  test(`/${path} opens on its distance and goal`, () => {
+    const html = page(template, locale, preset);
+
+    assert.deepEqual(formState(html), form);
+  });
+
+  test(`/${path} is its own canonical and links to its other language`, () => {
+    const html = page(template, locale, preset, 'https://example.com');
+
+    assert.deepEqual(linkTags(html), [
+      `<link rel="canonical" href="https://example.com/${path}">`,
+      `<link rel="alternate" hreflang="en" href="https://example.com/${en}">`,
+      `<link rel="alternate" hreflang="es" href="https://example.com/${es}">`,
+      `<link rel="alternate" hreflang="x-default" href="https://example.com/${en}">`,
+    ]);
+  });
+}
+
+test('without the origin a distance page has no absolute links', () => {
+  const html = page(template, 'es', 'marathon');
+
+  assert.doesNotMatch(html, /https?:/);
+});
+
+test('a distance page loads its styles, script and icon from the site root', () => {
+  const html = page(template, 'es', 'marathon');
+
+  assert.deepEqual(
+    [...html.matchAll(/(?:href|src)="([^"]*\.(?:css|js|svg))"/g)].map(([, url]) => url),
+    [
+      '../../icon.svg',
+      '../../styles.css',
+      '../../app.js',
+      '../../format.js',
+      '../../inputs.js',
+      '../../pace.js',
+      '../../records.js',
+      '../../strings.js',
+    ],
+  );
+});
+
+test("the brand on a distance page goes to its language's hub", () => {
+  const html = page(template, 'es', 'marathon');
+
+  assert.match(html, /<a class="brand" href="\.\.\/"/);
+});
+
+test('the brand on a hub stays on the hub', () => {
+  const html = page(template, 'es');
+
+  assert.match(html, /<a class="brand" href="\.\/"/);
+});
+
+test("the Spanish hub's footer links to the four Spanish distance pages", () => {
+  const html = page(template, 'es');
+
+  assert.equal(
+    footerList(html),
+    '<ul><li><a href="5k/">5K</a></li><li><a href="10k/">10K</a></li><li><a href="media-maraton/">Media maratón</a></li><li><a href="maraton/">Maratón</a></li></ul>',
+  );
+});
+
+test("a distance page's footer links to its siblings and marks itself as current", () => {
+  const html = page(template, 'es', 'marathon');
+
+  assert.equal(
+    footerList(html),
+    '<ul><li><a href="../5k/">5K</a></li><li><a href="../10k/">10K</a></li><li><a href="../media-maraton/">Media maratón</a></li><li><a href="../maraton/" aria-current="page">Maratón</a></li></ul>',
+  );
+});
+
+test('the English footer names the English pace calculators', () => {
+  const html = page(template, 'en', 'half');
+
+  assert.match(
+    html,
+    /<h2 id="pages">Pace calculators<\/h2>\s*<ul><li><a href="\.\.\/5k\/">5K<\/a><\/li><li><a href="\.\.\/10k\/">10K<\/a><\/li><li><a href="\.\.\/half-marathon\/" aria-current="page">Half marathon<\/a><\/li><li><a href="\.\.\/marathon\/">Marathon<\/a><\/li><\/ul>/,
+  );
+});
+
+test('the Spanish footer is headed in Spanish', () => {
+  const html = page(template, 'es');
+
+  assert.match(html, /<h2 id="pages">Calculadoras de ritmo<\/h2>/);
 });
 
 test('without scripts the root page lists each language by its own name', () => {
@@ -121,4 +324,14 @@ function formState(html: string): { checked: string[]; time: string; pace: strin
     time: html.match(/<input id="time" name="time" value="([^"]*)"/)![1],
     pace: html.match(/<input id="pace" name="pace" value="([^"]*)"/)![1],
   };
+}
+
+/** The canonical and alternate link tags in the head. */
+function linkTags(html: string): string[] {
+  return html.match(/<link rel="(?:canonical|alternate)"[^>]*>/g) ?? [];
+}
+
+/** The footer's list of distance pages. */
+function footerList(html: string): string {
+  return html.match(/<footer>[\s\S]*?(<ul>[\s\S]*?<\/ul>)/)![1];
 }
