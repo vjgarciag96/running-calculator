@@ -3,7 +3,7 @@
 import type { PresetId } from '../src/pace.ts';
 import type { Locale } from '../src/strings.ts';
 
-export interface DistanceCopy {
+interface DistanceCopy {
   /** The page's folder under its locale: 'media-maraton'. */
   slug: string;
   /** The footer link's text. */

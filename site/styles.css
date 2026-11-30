@@ -433,6 +433,7 @@ footer ul {
 
 /* The empty alternative keeps screen readers from reading the separators. */
 footer li + li::before {
+  content: "·";
   content: "·" / "";
   padding-inline: 8px;
 }

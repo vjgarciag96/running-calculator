@@ -95,7 +95,7 @@ test('page fails on a data-t with no string', () => {
 });
 
 test('pages link to each other when the origin is known', () => {
-  const html = page(template, 'es', undefined, 'https://example.com');
+  const html = page(template, 'es', { origin: 'https://example.com' });
   assert.ok(html.includes('<link rel="canonical" href="https://example.com/es/">'));
   assert.ok(html.includes('<link rel="alternate" hreflang="en" href="https://example.com/en/">'));
   assert.ok(
@@ -214,7 +214,7 @@ for (
   const { locale, preset, path, en, es, title, description, heading, form } of DISTANCE_PAGES
 ) {
   test(`/${path} has its own title, description and heading`, () => {
-    const html = page(template, locale, preset);
+    const html = page(template, locale, { preset });
 
     assert.deepEqual(
       {
@@ -227,13 +227,13 @@ for (
   });
 
   test(`/${path} opens on its distance and goal`, () => {
-    const html = page(template, locale, preset);
+    const html = page(template, locale, { preset });
 
     assert.deepEqual(formState(html), form);
   });
 
   test(`/${path} is its own canonical and links to its other language`, () => {
-    const html = page(template, locale, preset, 'https://example.com');
+    const html = page(template, locale, { preset, origin: 'https://example.com' });
 
     assert.deepEqual(linkTags(html), [
       `<link rel="canonical" href="https://example.com/${path}">`,
@@ -244,14 +244,14 @@ for (
   });
 }
 
-test('without the origin a distance page has no absolute links', () => {
-  const html = page(template, 'es', 'marathon');
+test('without the origin a distance page has no canonical or alternates', () => {
+  const html = page(template, 'es', { preset: 'marathon' });
 
-  assert.doesNotMatch(html, /https?:/);
+  assert.deepEqual(linkTags(html), []);
 });
 
 test('a distance page loads its styles, script and icon from the site root', () => {
-  const html = page(template, 'es', 'marathon');
+  const html = page(template, 'es', { preset: 'marathon' });
 
   assert.deepEqual(
     [...html.matchAll(/(?:href|src)="([^"]*\.(?:css|js|svg))"/g)].map(([, url]) => url),
@@ -269,7 +269,7 @@ test('a distance page loads its styles, script and icon from the site root', () 
 });
 
 test("the brand on a distance page goes to its language's hub", () => {
-  const html = page(template, 'es', 'marathon');
+  const html = page(template, 'es', { preset: 'marathon' });
 
   assert.match(html, /<a class="brand" href="\.\.\/"/);
 });
@@ -290,7 +290,7 @@ test("the Spanish hub's footer links to the four Spanish distance pages", () => 
 });
 
 test("a distance page's footer links to its siblings and marks itself as current", () => {
-  const html = page(template, 'es', 'marathon');
+  const html = page(template, 'es', { preset: 'marathon' });
 
   assert.equal(
     footerList(html),
@@ -299,12 +299,18 @@ test("a distance page's footer links to its siblings and marks itself as current
 });
 
 test('the English footer names the English pace calculators', () => {
-  const html = page(template, 'en', 'half');
+  const html = page(template, 'en', { preset: 'half' });
 
-  assert.match(
-    html,
-    /<h2 id="pages">Pace calculators<\/h2>\s*<ul><li><a href="\.\.\/5k\/">5K<\/a><\/li><li><a href="\.\.\/10k\/">10K<\/a><\/li><li><a href="\.\.\/half-marathon\/" aria-current="page">Half marathon<\/a><\/li><li><a href="\.\.\/marathon\/">Marathon<\/a><\/li><\/ul>/,
+  assert.equal(
+    footerList(html),
+    '<ul><li><a href="../5k/">5K</a></li><li><a href="../10k/">10K</a></li><li><a href="../half-marathon/" aria-current="page">Half marathon</a></li><li><a href="../marathon/">Marathon</a></li></ul>',
   );
+});
+
+test('the English footer is headed in English', () => {
+  const html = page(template, 'en');
+
+  assert.match(html, /<h2 id="pages">Pace calculators<\/h2>/);
 });
 
 test('the Spanish footer is headed in Spanish', () => {
@@ -316,27 +322,7 @@ test('the Spanish footer is headed in Spanish', () => {
 test('the sitemap lists the ten hub and distance pages under the origin', () => {
   const xml = sitemap('https://example.com');
 
-  assert.deepEqual([...xml.matchAll(/<loc>([^<]*)<\/loc>/g)].map(([, loc]) => loc), [
-    'https://example.com/en/',
-    'https://example.com/en/5k/',
-    'https://example.com/en/10k/',
-    'https://example.com/en/half-marathon/',
-    'https://example.com/en/marathon/',
-    'https://example.com/es/',
-    'https://example.com/es/5k/',
-    'https://example.com/es/10k/',
-    'https://example.com/es/media-maraton/',
-    'https://example.com/es/maraton/',
-  ]);
-});
-
-test('the sitemap is a sitemaps.org url set', () => {
-  const xml = sitemap('https://example.com');
-
-  assert.match(
-    xml,
-    /^<\?xml version="1\.0" encoding="UTF-8"\?>\n<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">\n[\s\S]*<\/urlset>\n$/,
-  );
+  assert.equal(xml, EXAMPLE_SITEMAP);
 });
 
 test('robots allows everything and points to the sitemap', () => {
@@ -353,7 +339,10 @@ test('a build with the origin writes the sitemap and robots', () => {
       sitemap: readFileSync(join(site, 'sitemap.xml'), 'utf8'),
       robots: readFileSync(join(site, 'robots.txt'), 'utf8'),
     },
-    { sitemap: sitemap('https://example.com'), robots: robots('https://example.com') },
+    {
+      sitemap: EXAMPLE_SITEMAP,
+      robots: 'User-agent: *\nAllow: /\n\nSitemap: https://example.com/sitemap.xml\n',
+    },
   );
 });
 
@@ -369,10 +358,28 @@ test('a build without the origin removes a stale sitemap and robots', () => {
   );
 });
 
-test('a build without the origin writes no absolute links into the pages', () => {
+test('a build without the origin writes no canonical or alternates into the pages', () => {
   const site = build();
 
-  assert.doesNotMatch(readFileSync(join(site, 'es/maraton/index.html'), 'utf8'), /https?:/);
+  assert.deepEqual(linkTags(readFileSync(join(site, 'es/maraton/index.html'), 'utf8')), []);
+});
+
+test('a build with an empty origin writes no sitemap or robots', () => {
+  const site = build('');
+
+  assert.deepEqual(
+    {
+      sitemap: existsSync(join(site, 'sitemap.xml')),
+      robots: existsSync(join(site, 'robots.txt')),
+    },
+    { sitemap: false, robots: false },
+  );
+});
+
+test('a build with an empty origin writes no canonical or alternates into the pages', () => {
+  const site = build('');
+
+  assert.deepEqual(linkTags(readFileSync(join(site, 'es/maraton/index.html'), 'utf8')), []);
 });
 
 test('without scripts the root page lists each language by its own name', () => {
@@ -380,6 +387,22 @@ test('without scripts the root page lists each language by its own name', () => 
   assert.ok(html.includes('<li><a href="en/" hreflang="en" lang="en">English</a></li>'));
   assert.ok(html.includes('<li><a href="es/" hreflang="es" lang="es">Español</a></li>'));
 });
+
+// The sitemap for https://example.com.
+const EXAMPLE_SITEMAP = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://example.com/en/</loc></url>
+  <url><loc>https://example.com/en/5k/</loc></url>
+  <url><loc>https://example.com/en/10k/</loc></url>
+  <url><loc>https://example.com/en/half-marathon/</loc></url>
+  <url><loc>https://example.com/en/marathon/</loc></url>
+  <url><loc>https://example.com/es/</loc></url>
+  <url><loc>https://example.com/es/5k/</loc></url>
+  <url><loc>https://example.com/es/10k/</loc></url>
+  <url><loc>https://example.com/es/media-maraton/</loc></url>
+  <url><loc>https://example.com/es/maraton/</loc></url>
+</urlset>
+`;
 
 /** The distances checked and the two boxes' values, as the page opens. */
 function formState(html: string): { checked: string[]; time: string; pace: string } {
