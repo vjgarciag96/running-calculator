@@ -26,7 +26,8 @@ body {
 }
 
 header,
-main {
+main,
+footer {
   max-width: 1120px;
   margin: auto;
   padding: 20px;
@@ -409,10 +410,48 @@ tbody tr:is(:nth-child(5n), :last-child) td:last-child {
   font-weight: 600;
 }
 
+/* main's bottom padding already parts it from the cards. */
+footer {
+  padding-top: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+footer h2 {
+  font-size: inherit;
+  font-weight: 500;
+}
+
+footer ul {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  line-height: 2;
+}
+
+/* The empty alternative keeps screen readers from reading the separators. */
+footer li + li::before {
+  content: "·";
+  content: "·" / "";
+  padding-inline: 8px;
+}
+
+footer a {
+  color: inherit;
+}
+
+footer a[aria-current] {
+  color: var(--ink);
+  text-decoration: none;
+}
+
 /* Wide screens put the splits beside the goal, so they're in reach while you change it. */
 @media (width > 780px) {
   header,
-  main {
+  main,
+  footer {
     padding-inline: 40px;
   }
 

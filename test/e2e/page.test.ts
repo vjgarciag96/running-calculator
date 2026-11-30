@@ -459,7 +459,7 @@ for (const type of [chromium, webkit]) {
     });
 
     test('the Spanish page tags the boxes in Spanish after a swap', async () => {
-      const es = await openPage(browser!, site, 'es');
+      const es = await openPage(browser!, site, 'es/');
       await es.locator('#pace').tap();
 
       await es.keyboard.press('4');
@@ -676,7 +676,7 @@ for (const type of [chromium, webkit]) {
     });
 
     test('the Spanish page marks the splits as even pace in Spanish', async () => {
-      const spanish = await openPage(browser!, site, 'es');
+      const spanish = await openPage(browser!, site, 'es/');
 
       const visible = await spanish.getByText('Ritmo constante', { exact: true }).isVisible();
 
@@ -695,7 +695,7 @@ for (const type of [chromium, webkit]) {
     });
 
     test('the Spanish page is headed for screen readers in Spanish', async () => {
-      const spanish = await openPage(browser!, site, 'es');
+      const spanish = await openPage(browser!, site, 'es/');
 
       const count = await spanish.getByRole('heading', {
         level: 1,
@@ -711,6 +711,78 @@ for (const type of [chromium, webkit]) {
       const link = page.getByRole('link', { name: 'Running tools', exact: true });
 
       assert.equal(await link.getAttribute('href'), './');
+    });
+
+    test('the Spanish marathon page opens on the marathon with a 3:30:00 goal and its splits', async () => {
+      const marathon = await openPage(browser!, site, 'es/maraton/');
+
+      const shown = {
+        checked: await marathon.locator(':checked').getAttribute('value'),
+        time: await boxText(marathon, 'time'),
+        pace: await boxText(marathon, 'pace'),
+        rows: await marathon.locator('tbody tr').count(),
+        last: await lastSplit(marathon),
+        styled: await marathon.locator('body').evaluate((body) =>
+          getComputedStyle(body).backgroundColor
+        ),
+      };
+      await marathon.context().close();
+      assert.deepEqual(shown, {
+        checked: 'marathon',
+        time: '03:30:00',
+        pace: '04:59',
+        rows: 43,
+        last: ['42,195', '0:58', '3:30:00'],
+        styled: 'rgb(246, 246, 244)',
+      });
+    });
+
+    test('picking the 5K on the marathon page recalculates without leaving it', async () => {
+      const marathon = await openPage(browser!, site, 'es/maraton/');
+
+      await marathon.locator('[value="5k"]').click();
+
+      const shown = { url: marathon.url(), pace: await boxText(marathon, 'pace') };
+      await marathon.context().close();
+      assert.deepEqual(shown, { url: `${site.origin}/es/maraton/`, pace: '42:00' });
+    });
+
+    test("the footer's Media maratón link opens the half marathon page on the half", async () => {
+      const marathon = await openPage(browser!, site, 'es/maraton/');
+
+      await marathon.getByRole('link', { name: 'Media maratón', exact: true }).click();
+
+      await marathon.waitForURL(`${site.origin}/es/media-maraton/`);
+      const shown = {
+        checked: await marathon.locator(':checked').getAttribute('value'),
+        time: await boxText(marathon, 'time'),
+      };
+      await marathon.context().close();
+      assert.deepEqual(shown, { checked: 'half', time: '01:45:00' });
+    });
+
+    test('the Running tools link on a distance page goes to the hub of its language', async () => {
+      const marathon = await openPage(browser!, site, 'es/maraton/');
+
+      await marathon.getByRole('link', { name: 'Running tools', exact: true }).click();
+
+      await marathon.waitForURL(`${site.origin}/es/`);
+      await marathon.context().close();
+    });
+
+    test('the hub lists the four distance pages in its footer, none of them current', async () => {
+      const nav = page.getByRole('navigation', { name: 'Pace calculators', exact: true });
+
+      const shown = {
+        visible: await nav.isVisible(),
+        links: await nav.getByRole('link').allTextContents(),
+        current: await nav.locator('[aria-current]').count(),
+      };
+      assert.deepEqual(shown, {
+        visible: true,
+        links: ['5K', '10K', 'Half marathon', 'Marathon'],
+        current: 0,
+      });
     });
 
     test('a dark colour scheme shows the dark page and accent', async () => {
@@ -747,7 +819,7 @@ for (const type of [chromium, webkit]) {
 
     for (const width of [320, 390, 780, 781, 1280]) {
       test(`the Spanish page does not scroll sideways at ${width} px`, async () => {
-        const spanish = await openPage(browser!, site, 'es');
+        const spanish = await openPage(browser!, site, 'es/');
 
         await spanish.setViewportSize({ width, height: 800 });
 
@@ -768,7 +840,7 @@ for (const type of [chromium, webkit]) {
       });
 
       test(`the Spanish page shows the ${preset} world records in Spanish`, async () => {
-        const spanish = await openPage(browser!, site, 'es');
+        const spanish = await openPage(browser!, site, 'es/');
 
         await spanish.locator(`[value="${preset}"]`).click();
 
@@ -796,7 +868,7 @@ for (const type of [chromium, webkit]) {
     });
 
     test('the Spanish distances fit their column on a 320 px screen', async () => {
-      const spanish = await openPage(browser!, site, 'es');
+      const spanish = await openPage(browser!, site, 'es/');
       await spanish.setViewportSize({ width: 320, height: 640 });
 
       const { scrollWidth, clientWidth } = await spanish.locator('.picker').evaluate((picker) => ({
@@ -829,7 +901,7 @@ for (const type of [chromium, webkit]) {
 
     for (const width of [390, DESKTOP.width]) {
       test(`on a ${width} px screen the Spanish half marathon fits its distance on one line`, async () => {
-        const spanish = await openPage(browser!, site, 'es');
+        const spanish = await openPage(browser!, site, 'es/');
         await spanish.setViewportSize({ width, height: 800 });
 
         await spanish.locator('[value="half"]').click();
