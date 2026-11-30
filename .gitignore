@@ -3,3 +3,5 @@ node_modules/
 site/*.js
 site/*.html
 site/*/
+site/sitemap.xml
+site/robots.txt

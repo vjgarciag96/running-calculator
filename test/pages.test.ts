@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
-import { page, rootPage } from '../scripts/pages.ts';
+import { page, robots, rootPage, sitemap } from '../scripts/pages.ts';
 import { STRINGS } from '../src/strings.ts';
 
 const template = readFileSync(new URL('../src/page.html', import.meta.url), 'utf8');
@@ -310,6 +313,68 @@ test('the Spanish footer is headed in Spanish', () => {
   assert.match(html, /<h2 id="pages">Calculadoras de ritmo<\/h2>/);
 });
 
+test('the sitemap lists the ten hub and distance pages under the origin', () => {
+  const xml = sitemap('https://example.com');
+
+  assert.deepEqual([...xml.matchAll(/<loc>([^<]*)<\/loc>/g)].map(([, loc]) => loc), [
+    'https://example.com/en/',
+    'https://example.com/en/5k/',
+    'https://example.com/en/10k/',
+    'https://example.com/en/half-marathon/',
+    'https://example.com/en/marathon/',
+    'https://example.com/es/',
+    'https://example.com/es/5k/',
+    'https://example.com/es/10k/',
+    'https://example.com/es/media-maraton/',
+    'https://example.com/es/maraton/',
+  ]);
+});
+
+test('the sitemap is a sitemaps.org url set', () => {
+  const xml = sitemap('https://example.com');
+
+  assert.match(
+    xml,
+    /^<\?xml version="1\.0" encoding="UTF-8"\?>\n<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">\n[\s\S]*<\/urlset>\n$/,
+  );
+});
+
+test('robots allows everything and points to the sitemap', () => {
+  const text = robots('https://example.com');
+
+  assert.equal(text, 'User-agent: *\nAllow: /\n\nSitemap: https://example.com/sitemap.xml\n');
+});
+
+test('a build with the origin writes the sitemap and robots', () => {
+  const site = build('https://example.com/');
+
+  assert.deepEqual(
+    {
+      sitemap: readFileSync(join(site, 'sitemap.xml'), 'utf8'),
+      robots: readFileSync(join(site, 'robots.txt'), 'utf8'),
+    },
+    { sitemap: sitemap('https://example.com'), robots: robots('https://example.com') },
+  );
+});
+
+test('a build without the origin removes a stale sitemap and robots', () => {
+  const site = build(undefined, ['sitemap.xml', 'robots.txt']);
+
+  assert.deepEqual(
+    {
+      sitemap: existsSync(join(site, 'sitemap.xml')),
+      robots: existsSync(join(site, 'robots.txt')),
+    },
+    { sitemap: false, robots: false },
+  );
+});
+
+test('a build without the origin writes no absolute links into the pages', () => {
+  const site = build();
+
+  assert.doesNotMatch(readFileSync(join(site, 'es/maraton/index.html'), 'utf8'), /https?:/);
+});
+
 test('without scripts the root page lists each language by its own name', () => {
   const html = rootPage();
   assert.ok(html.includes('<li><a href="en/" hreflang="en" lang="en">English</a></li>'));
@@ -334,4 +399,27 @@ function linkTags(html: string): string[] {
 /** The footer's list of distance pages. */
 function footerList(html: string): string {
   return html.match(/<footer>[\s\S]*?(<ul>[\s\S]*?<\/ul>)/)![1];
+}
+
+/**
+ * Runs the build script in a fresh folder holding only the template, with `stale` files already in
+ * its site/, and returns that site/.
+ */
+function build(siteUrl?: string, stale: string[] = []): string {
+  const root = mkdtempSync(join(tmpdir(), 'pages-'));
+  mkdirSync(join(root, 'src'));
+  cpSync(new URL('../src/page.html', import.meta.url), join(root, 'src/page.html'));
+  mkdirSync(join(root, 'site'));
+  for (const file of stale) {
+    writeFileSync(join(root, 'site', file), 'stale');
+  }
+  const env = { ...process.env, SITE_URL: siteUrl };
+  if (siteUrl === undefined) {
+    delete env.SITE_URL;
+  }
+  execFileSync(process.execPath, [new URL('../scripts/pages.ts', import.meta.url).pathname], {
+    cwd: root,
+    env,
+  });
+  return join(root, 'site');
 }

@@ -1,7 +1,7 @@
 // Writes a hub page per language from src/page.html, a page per distance in each language, and a
 // root page that sends visitors to theirs. Search engines only see the text that is in the HTML,
 // so each language and distance needs a page of its own. Run after tsc: `node scripts/pages.ts`.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { solve } from '../src/inputs.ts';
 import { DISTANCES, type PresetId } from '../src/pace.ts';
 import { type Locale, STRINGS } from '../src/strings.ts';
@@ -111,6 +111,23 @@ function languageName(locale: Locale): string {
   return name[0].toLocaleUpperCase(locale) + name.slice(1);
 }
 
+/** Every hub and distance page, for search engines. The root only redirects, so it isn't listed. */
+export function sitemap(origin: string): string {
+  const urls = LOCALES.flatMap((locale) =>
+    [undefined, ...PRESETS].map((preset) =>
+      `  <url><loc>${origin}/${path(locale, preset)}</loc></url>\n`
+    )
+  );
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urls.join('')}</urlset>
+`;
+}
+
+export function robots(origin: string): string {
+  return `User-agent: *\nAllow: /\n\nSitemap: ${origin}/sitemap.xml\n`;
+}
+
 // Tells search engines which page is which language. They want absolute URLs, so the links are
 // only written when the build knows the site's origin, from SITE_URL. A distance page's
 // alternates are that distance in each language, and its default is the English one; the hubs'
@@ -145,4 +162,12 @@ if (import.meta.filename === process.argv[1]) {
     }
   }
   writeFileSync('site/index.html', rootPage(origin));
+  // Both need absolute URLs too. A build without them must not leave an earlier build's behind.
+  if (origin === undefined) {
+    rmSync('site/sitemap.xml', { force: true });
+    rmSync('site/robots.txt', { force: true });
+  } else {
+    writeFileSync('site/sitemap.xml', sitemap(origin));
+    writeFileSync('site/robots.txt', robots(origin));
+  }
 }
