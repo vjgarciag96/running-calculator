@@ -2,13 +2,25 @@
 // theirs. Search engines only see the text that is in the HTML, so each language needs a
 // page of its own. Run after tsc: `node scripts/pages.ts`.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { solve } from '../src/inputs.ts';
+import type { PresetId } from '../src/pace.ts';
 import { type Locale, type Messages, STRINGS } from '../src/strings.ts';
 
 const LOCALES = Object.keys(STRINGS) as Locale[];
+// The finish time each distance opens on, a round one near 5:00/km.
+const GOALS: Record<PresetId, string> = {
+  '5k': '2500',
+  '10k': '5000',
+  half: '14500',
+  marathon: '33000',
+};
 
 /** The template with every data-t filled in from the locale's strings. */
 export function page(template: string, locale: Locale, origin?: string): string {
   const t: Messages = STRINGS[locale];
+  const preset: PresetId = '10k';
+  // The script starts from what the form holds, so it holds what the script would show.
+  const { digits } = solve({ preset, goal: 'time', digits: GOALS[preset] });
   return template
     .replace('<html lang="en">', `<html lang="${locale}">`)
     .replace(
@@ -16,6 +28,14 @@ export function page(template: string, locale: Locale, origin?: string): string 
       `<meta name="description" content="${escape(t.description)}">`,
     )
     .replace('</head>', `${alternates(origin, `${locale}/`)}</head>`)
+    .replace(
+      /(<input type="radio" name="preset" value="([^"]*)")(?: checked)?>/g,
+      (_, start, value) => `${start}${value === preset ? ' checked' : ''}>`,
+    )
+    .replace(
+      /(<input id="(time|pace)" name="\2" value=")[^"]*/g,
+      (_, start, kind: 'time' | 'pace') => `${start}${digits[kind]}`,
+    )
     .replace(
       /<(\w+)([^>]*?) data-t="([^"]*)"([^>]*)>[^<]*<\/\1>/g,
       (_, tag, before, key, after) => {

@@ -6,7 +6,7 @@ import {
   parseDuration,
   parsePace,
 } from './format.ts';
-import { DEFAULT_INPUTS, edit, type Inputs, solve } from './inputs.ts';
+import { edit, type Inputs, solve } from './inputs.ts';
 import { DISTANCES, type Goal, paceFor, type PresetId, type Split } from './pace.ts';
 import { type Category, RECORDS } from './records.ts';
 import { type Locale, STRINGS } from './strings.ts';
@@ -32,10 +32,14 @@ interface Box {
 
 const BOXES: Record<Goal['kind'], Box> = { time: box('time'), pace: box('pace') };
 
-let inputs = DEFAULT_INPUTS;
+// The build writes each page's distance and goal into the form.
+let inputs: Inputs = {
+  preset: presets.value as PresetId,
+  goal: 'time',
+  digits: BOXES.time.field.value,
+};
 // The box being composed in and its value when the composition started, kept until it ends.
 let composition: { box: Box; before: string } | undefined;
-presets.value = inputs.preset;
 render(inputs);
 
 for (const radio of presets) {

@@ -75,6 +75,18 @@ test('page has no help line', () => {
   assert.doesNotMatch(html, /id="help"/);
 });
 
+test('the hub opens on the 10K with a 50:00 goal and a 5:00 pace', () => {
+  const html = page(template, 'en');
+
+  assert.deepEqual(formState(html), { checked: ['10k'], time: '5000', pace: '500' });
+});
+
+test('the form opts out of restoring its fields on reload', () => {
+  const html = page(template, 'en');
+
+  assert.match(html, /<form autocomplete="off">/);
+});
+
 test('page fails on a data-t with no string', () => {
   assert.throws(() => page('<p data-t="nope">x</p>', 'en'), /nope/);
 });
@@ -100,3 +112,13 @@ test('without scripts the root page lists each language by its own name', () => 
   assert.ok(html.includes('<li><a href="en/" hreflang="en" lang="en">English</a></li>'));
   assert.ok(html.includes('<li><a href="es/" hreflang="es" lang="es">Español</a></li>'));
 });
+
+/** The distances checked and the two boxes' values, as the page opens. */
+function formState(html: string): { checked: string[]; time: string; pace: string } {
+  return {
+    checked: [...html.matchAll(/<input type="radio" name="preset" value="([^"]*)" checked>/g)]
+      .map(([, value]) => value),
+    time: html.match(/<input id="time" name="time" value="([^"]*)"/)![1],
+    pace: html.match(/<input id="pace" name="pace" value="([^"]*)"/)![1],
+  };
+}
