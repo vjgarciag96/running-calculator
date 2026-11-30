@@ -156,6 +156,13 @@ export async function scrollBox(
   }));
 }
 
+/** Where the first element matching `selector` ends, in px from the window's top. */
+export async function bottom(page: Page, selector: string): Promise<number> {
+  return page.locator(selector).first().evaluate((element) =>
+    element.getBoundingClientRect().bottom
+  );
+}
+
 /** A computed style of the Total cell in the splits' row for kilometre `row`, counting from 1. */
 export async function totalCellStyle(page: Page, row: number, property: string): Promise<string> {
   return page.locator(`tbody tr:nth-child(${row}) td:last-child`).evaluate(
