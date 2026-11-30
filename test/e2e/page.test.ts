@@ -537,29 +537,19 @@ for (const type of [chromium, webkit]) {
       });
     }
 
-    test("a marathon's splits scroll inside their card in a short window", async () => {
-      await page.setViewportSize({ width: DESKTOP.width, height: 800 });
+    for (const height of [800, 2000]) {
+      test(`a marathon's splits scroll inside their card in a window ${height} px tall`, async () => {
+        await page.setViewportSize({ width: DESKTOP.width, height });
 
-      await page.locator('[value="marathon"]').click();
+        await page.locator('[value="marathon"]').click();
 
-      const box = await scrollBox(page);
-      assert.ok(
-        box.scrollHeight > box.clientHeight,
-        `${box.scrollHeight} px of splits in a ${box.clientHeight} px box`,
-      );
-    });
-
-    test("a marathon's splits scroll inside their card even in a tall window", async () => {
-      await page.setViewportSize({ width: DESKTOP.width, height: 2000 });
-
-      await page.locator('[value="marathon"]').click();
-
-      const box = await scrollBox(page);
-      assert.ok(
-        box.scrollHeight > box.clientHeight,
-        `${box.scrollHeight} px of splits in a ${box.clientHeight} px box`,
-      );
-    });
+        const box = await scrollBox(page);
+        assert.ok(
+          box.scrollHeight > box.clientHeight,
+          `${box.scrollHeight} px of splits in a ${box.clientHeight} px box`,
+        );
+      });
+    }
 
     test("a 5K's splits show every row without scrolling on a wide screen", async () => {
       await page.setViewportSize({ width: DESKTOP.width, height: 800 });
@@ -573,11 +563,13 @@ for (const type of [chromium, webkit]) {
     test("a marathon's splits do not make the page longer than a 5K's", async () => {
       await page.setViewportSize({ width: DESKTOP.width, height: 800 });
       await page.locator('[value="5k"]').click();
-      const fiveK = await page.evaluate(() => document.documentElement.scrollHeight);
+      // main's bottom, not the page's scroll height, which never drops below the window's.
+      const fiveK = await bottom(page, 'main');
 
       await page.locator('[value="marathon"]').click();
 
-      assert.equal(await page.evaluate(() => document.documentElement.scrollHeight), fiveK);
+      const marathon = await bottom(page, 'main');
+      assert.ok(Math.abs(marathon - fiveK) <= 1, `main ends at ${marathon}, ${fiveK} for a 5K`);
     });
 
     test("the splits' header row stays in view at the end of a marathon on a wide screen", async () => {
@@ -605,27 +597,19 @@ for (const type of [chromium, webkit]) {
       );
     });
 
-    test("a marathon's splits do not scroll inside their card on a narrow screen", async () => {
-      await page.locator('[value="marathon"]').click();
+    for (const { width, height } of [{ width: 390, height: 844 }, { width: 780, height: 900 }]) {
+      test(`a marathon's splits do not scroll inside their card on a ${width} px screen`, async () => {
+        await page.setViewportSize({ width, height });
 
-      const box = await scrollBox(page);
-      assert.ok(
-        box.scrollHeight <= box.clientHeight,
-        `${box.scrollHeight} px of splits in a ${box.clientHeight} px box`,
-      );
-    });
+        await page.locator('[value="marathon"]').click();
 
-    test("a marathon's splits do not scroll inside their card on a 780 px screen", async () => {
-      await page.setViewportSize({ width: 780, height: 900 });
-
-      await page.locator('[value="marathon"]').click();
-
-      const box = await scrollBox(page);
-      assert.ok(
-        box.scrollHeight <= box.clientHeight,
-        `${box.scrollHeight} px of splits in a ${box.clientHeight} px box`,
-      );
-    });
+        const box = await scrollBox(page);
+        assert.ok(
+          box.scrollHeight <= box.clientHeight,
+          `${box.scrollHeight} px of splits in a ${box.clientHeight} px box`,
+        );
+      });
+    }
 
     for (const { width, height } of [{ width: 390, height: 844 }, { width: 780, height: 900 }]) {
       test(`the splits card holds all of a marathon's rows on a ${width} px screen`, async () => {
