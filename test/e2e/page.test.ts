@@ -747,20 +747,6 @@ for (const type of [chromium, webkit]) {
       assert.deepEqual(shown, { url: `${site.origin}/es/maraton/`, pace: '42:00' });
     });
 
-    test("the footer's Media maratón link opens the half marathon page on the half", async () => {
-      const marathon = await openPage(browser!, site, 'es/maraton/');
-
-      await marathon.getByRole('link', { name: 'Media maratón', exact: true }).click();
-
-      await marathon.waitForURL(`${site.origin}/es/media-maraton/`);
-      const shown = {
-        checked: await marathon.locator(':checked').getAttribute('value'),
-        time: await boxText(marathon, 'time'),
-      };
-      await marathon.context().close();
-      assert.deepEqual(shown, { checked: 'half', time: '01:45:00' });
-    });
-
     test('the Running tools link on a distance page goes to the hub of its language', async () => {
       const marathon = await openPage(browser!, site, 'es/maraton/');
 
@@ -768,21 +754,6 @@ for (const type of [chromium, webkit]) {
 
       await marathon.waitForURL(`${site.origin}/es/`);
       await marathon.context().close();
-    });
-
-    test('the hub lists the four distance pages in its footer, none of them current', async () => {
-      const nav = page.getByRole('navigation', { name: 'Pace calculators', exact: true });
-
-      const shown = {
-        visible: await nav.isVisible(),
-        links: await nav.getByRole('link').allTextContents(),
-        current: await nav.locator('[aria-current]').count(),
-      };
-      assert.deepEqual(shown, {
-        visible: true,
-        links: ['5K', '10K', 'Half marathon', 'Marathon'],
-        current: 0,
-      });
     });
 
     test('a dark colour scheme shows the dark page and accent', async () => {

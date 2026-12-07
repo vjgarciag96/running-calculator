@@ -34,7 +34,6 @@ export function page(
   let html = rebase(template, up);
   html = fillHead(html, locale, text.description, alternates(origin, path(locale, preset), preset));
   html = fillForm(html, preset ?? HUB_PRESET);
-  html = fillFooter(html, locale, preset, up);
   return fillText(html, text);
 }
 
@@ -44,7 +43,6 @@ function localeText(locale: Locale, preset?: PresetId): Record<string, string> {
   const distance = preset && copy.distances[preset];
   return {
     ...STRINGS[locale],
-    nav: copy.nav,
     ...(distance && {
       title: distance.title,
       heading: `${distance.title}: ${copy.headingSuffix}`,
@@ -92,21 +90,6 @@ function fillForm(html: string, preset: PresetId): string {
       /(<input id="(time|pace)" name="\2" value=")[^"]*/g,
       (_, start, kind: 'time' | 'pace') => `${start}${digits[kind]}`,
     );
-}
-
-// The footer's links to the language's distance pages, so search engines find them from any page.
-function fillFooter(
-  html: string,
-  locale: Locale,
-  current: PresetId | undefined,
-  up: string,
-): string {
-  const items = PRESETS.map((preset) => {
-    const { slug, name } = COPY[locale].distances[preset];
-    const here = preset === current ? ' aria-current="page"' : '';
-    return `<li><a href="${up}${slug}/"${here}>${escape(name)}</a></li>`;
-  });
-  return html.replace('<ul></ul>', `<ul>${items.join('')}</ul>`);
 }
 
 function fillText(html: string, text: Record<string, string>): string {
