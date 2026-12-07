@@ -280,43 +280,16 @@ test('the brand on a hub stays on the hub', () => {
   assert.match(html, /<a class="brand" href="\.\/"/);
 });
 
-test("the Spanish hub's footer links to the four Spanish distance pages", () => {
-  const html = page(template, 'es');
-
-  assert.equal(
-    footerList(html),
-    '<ul><li><a href="5k/">5K</a></li><li><a href="10k/">10K</a></li><li><a href="media-maraton/">Media maratón</a></li><li><a href="maraton/">Maratón</a></li></ul>',
-  );
-});
-
-test("a distance page's footer links to its siblings and marks itself as current", () => {
-  const html = page(template, 'es', { preset: 'marathon' });
-
-  assert.equal(
-    footerList(html),
-    '<ul><li><a href="../5k/">5K</a></li><li><a href="../10k/">10K</a></li><li><a href="../media-maraton/">Media maratón</a></li><li><a href="../maraton/" aria-current="page">Maratón</a></li></ul>',
-  );
-});
-
-test('the English footer names the English pace calculators', () => {
-  const html = page(template, 'en', { preset: 'half' });
-
-  assert.equal(
-    footerList(html),
-    '<ul><li><a href="../5k/">5K</a></li><li><a href="../10k/">10K</a></li><li><a href="../half-marathon/" aria-current="page">Half marathon</a></li><li><a href="../marathon/">Marathon</a></li></ul>',
-  );
-});
-
-test('the English footer is headed in English', () => {
+test('a hub has no footer', () => {
   const html = page(template, 'en');
 
-  assert.match(html, /<h2 id="pages">Pace calculators<\/h2>/);
+  assert.doesNotMatch(html, /<footer/);
 });
 
-test('the Spanish footer is headed in Spanish', () => {
-  const html = page(template, 'es');
+test('a distance page has no footer', () => {
+  const html = page(template, 'es', { preset: 'marathon' });
 
-  assert.match(html, /<h2 id="pages">Calculadoras de ritmo<\/h2>/);
+  assert.doesNotMatch(html, /<footer/);
 });
 
 test('the sitemap lists the ten hub and distance pages under the origin', () => {
@@ -417,11 +390,6 @@ function formState(html: string): { checked: string[]; time: string; pace: strin
 /** The canonical and alternate link tags in the head. */
 function linkTags(html: string): string[] {
   return html.match(/<link rel="(?:canonical|alternate)"[^>]*>/g) ?? [];
-}
-
-/** The footer's list of distance pages. */
-function footerList(html: string): string {
-  return html.match(/<footer>[\s\S]*?(<ul>[\s\S]*?<\/ul>)/)![1];
 }
 
 /**
