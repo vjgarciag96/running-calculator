@@ -7,7 +7,6 @@ import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Browser, Page } from 'playwright';
 import type { Goal } from '../../src/pace.ts';
-import type { Locale } from '../../src/strings.ts';
 
 export interface Site {
   origin: string;
@@ -43,8 +42,8 @@ export async function serveSite(): Promise<Site> {
   };
 }
 
-/** The locale's page on a phone-sized touch screen. Every request to another origin fails. */
-export async function openPage(browser: Browser, site: Site, locale: Locale = 'en'): Promise<Page> {
+/** The page at `path` on a phone-sized touch screen. Every request to another origin fails. */
+export async function openPage(browser: Browser, site: Site, path = 'en/'): Promise<Page> {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
     hasTouch: true,
@@ -55,7 +54,7 @@ export async function openPage(browser: Browser, site: Site, locale: Locale = 'e
       new URL(route.request().url()).origin === site.origin ? route.continue() : route.abort(),
   );
   const page = await context.newPage();
-  await page.goto(`${site.origin}/${locale}/`);
+  await page.goto(`${site.origin}/${path}`);
   return page;
 }
 

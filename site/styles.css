@@ -38,6 +38,15 @@ main {
   padding-block: 16px 64px;
 }
 
+/* The nav's tap targets fill the padding they replace, so the header keeps its height. */
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding-block: 10px;
+}
+
 .brand {
   display: inline-flex;
   align-items: center;
@@ -47,6 +56,35 @@ main {
   font-size: 15px;
   letter-spacing: -0.01em;
   text-decoration: none;
+}
+
+/* Lines the last link's text up with the page's edge. */
+nav {
+  display: flex;
+  gap: 4px;
+  margin-inline-end: -10px;
+}
+
+/* 44 px tall, so each tool is easy to tap. */
+nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 10px;
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+nav a:hover {
+  color: var(--ink);
+}
+
+nav a[aria-current='page'] {
+  color: var(--accent);
+  font-weight: 600;
 }
 
 .col,

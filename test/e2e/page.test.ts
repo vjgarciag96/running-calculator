@@ -458,7 +458,7 @@ for (const type of [chromium, webkit]) {
     });
 
     test('the Spanish page tags the boxes in Spanish after a swap', async () => {
-      const es = await openPage(browser!, site, 'es');
+      const es = await openPage(browser!, site, 'es/');
       await es.locator('#pace').tap();
 
       await es.keyboard.press('4');
@@ -610,7 +610,7 @@ for (const type of [chromium, webkit]) {
     });
 
     test('the Spanish page marks the splits as even pace in Spanish', async () => {
-      const spanish = await openPage(browser!, site, 'es');
+      const spanish = await openPage(browser!, site, 'es/');
 
       const visible = await spanish.getByText('Ritmo constante', { exact: true }).isVisible();
 
@@ -629,7 +629,7 @@ for (const type of [chromium, webkit]) {
     });
 
     test('the Spanish page is headed for screen readers in Spanish', async () => {
-      const spanish = await openPage(browser!, site, 'es');
+      const spanish = await openPage(browser!, site, 'es/');
 
       const count = await spanish.getByRole('heading', {
         level: 1,
@@ -681,7 +681,7 @@ for (const type of [chromium, webkit]) {
 
     for (const width of [320, 390, 780, 781, 1280]) {
       test(`the Spanish page does not scroll sideways at ${width} px`, async () => {
-        const spanish = await openPage(browser!, site, 'es');
+        const spanish = await openPage(browser!, site, 'es/');
 
         await spanish.setViewportSize({ width, height: 800 });
 
@@ -702,7 +702,7 @@ for (const type of [chromium, webkit]) {
       });
 
       test(`the Spanish page shows the ${preset} world records in Spanish`, async () => {
-        const spanish = await openPage(browser!, site, 'es');
+        const spanish = await openPage(browser!, site, 'es/');
 
         await spanish.locator(`[value="${preset}"]`).click();
 
@@ -730,7 +730,7 @@ for (const type of [chromium, webkit]) {
     });
 
     test('the Spanish distances fit their column on a 320 px screen', async () => {
-      const spanish = await openPage(browser!, site, 'es');
+      const spanish = await openPage(browser!, site, 'es/');
       await spanish.setViewportSize({ width: 320, height: 640 });
 
       const { scrollWidth, clientWidth } = await spanish.locator('.picker').evaluate((picker) => ({
@@ -763,7 +763,7 @@ for (const type of [chromium, webkit]) {
 
     for (const width of [390, DESKTOP.width]) {
       test(`on a ${width} px screen the Spanish half marathon fits its distance on one line`, async () => {
-        const spanish = await openPage(browser!, site, 'es');
+        const spanish = await openPage(browser!, site, 'es/');
         await spanish.setViewportSize({ width, height: 800 });
 
         await spanish.locator('[value="half"]').click();

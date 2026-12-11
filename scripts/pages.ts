@@ -1,30 +1,67 @@
-// Writes one page per language from src/page.html, plus a root page that sends visitors to
-// theirs. Search engines only see the text that is in the HTML, so each language needs a
-// page of its own. Run after tsc: `node scripts/pages.ts`.
+// Writes each tool's page per language from its template in src/, plus a root page that sends
+// visitors to theirs. Search engines only see the text that is in the HTML, so each language needs
+// a page of its own. Run after tsc: `node scripts/pages.ts`.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { type Locale, type Messages, STRINGS } from '../src/strings.ts';
 
 const LOCALES = Object.keys(STRINGS) as Locale[];
 
-/** The template with every data-t filled in from the locale's strings. */
-export function page(template: string, locale: Locale, origin?: string): string {
+export interface PageSpec {
+  /** The template's contents. */
+  template: string;
+  /** Where the page goes in each language, under the site root: 'en/', 'en/distance/'. */
+  paths: Record<Locale, string>;
+  /** The string for the description meta. */
+  description: keyof Messages;
+}
+
+/** The distance page's directory in each language. */
+export const SLUGS: Record<Locale, string> = { en: 'distance', es: 'distancia' };
+
+// Each tool's page in each language, for the links between tools that templates leave as
+// href="{tool}".
+const TOOLS: Record<string, Record<Locale, string>> = {
+  pace: { en: 'en/', es: 'es/' },
+  distance: { en: `en/${SLUGS.en}/`, es: `es/${SLUGS.es}/` },
+};
+
+/** The template with every data-t filled in from the locale's strings, and every href="{tool}". */
+export function page(spec: PageSpec, locale: Locale, origin?: string): string {
   const t: Messages = STRINGS[locale];
-  return template
+  const path = spec.paths[locale];
+  return spec.template
     .replace('<html lang="en">', `<html lang="${locale}">`)
     .replace(
       '<meta name="description" content="">',
-      `<meta name="description" content="${escape(t.description)}">`,
+      `<meta name="description" content="${escape(t[spec.description])}">`,
     )
-    .replace('</head>', `${alternates(origin, `${locale}/`)}</head>`)
+    .replace('</head>', `${alternates(origin, path, spec.paths)}</head>`)
+    .replace(/href="\{([^"]*)\}"/g, (_, tool) => `href="${toolHref(path, tool, locale)}"`)
     .replace(
       /<(\w+)([^>]*?) data-t="([^"]*)"([^>]*)>[^<]*<\/\1>/g,
       (_, tag, before, key, after) => {
         if (!Object.hasOwn(t, key)) {
-          throw new Error(`page.html: no string for data-t="${key}"`);
+          throw new Error(`template: no string for data-t="${key}"`);
         }
         return `<${tag}${before}${after}>${escape(t[key as keyof Messages])}</${tag}>`;
       },
     );
+}
+
+// Another tool's page in the same language, relative to the page at `from`. A tool the build
+// doesn't know, or the page itself, means the placeholder is in the wrong template.
+function toolHref(from: string, tool: string, locale: Locale): string {
+  const to = Object.hasOwn(TOOLS, tool) ? TOOLS[tool][locale] : undefined;
+  if (to === undefined || to === from) {
+    throw new Error(`template: no other tool for href="{${tool}}" on ${from}`);
+  }
+  if (to.startsWith(from)) {
+    return to.slice(from.length);
+  }
+  if (from.startsWith(to)) {
+    return '../'.repeat(from.slice(to.length).split('/').length - 1);
+  }
+  throw new Error(`template: no relative link from ${from} to ${to}`);
 }
 
 /** The page at /: it redirects by browser language, and offers links when scripts are off. */
@@ -42,7 +79,7 @@ export function rootPage(origin?: string): string {
   <title>${STRINGS.en.title}</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <script type="module" src="redirect.js"></script>
-${alternates(origin, '')}</head>
+${alternates(origin, '', TOOLS.pace)}</head>
 <body>
   <noscript><ul>${items.join('')}</ul></noscript>
 </body>
@@ -57,17 +94,23 @@ function languageName(locale: Locale): string {
 }
 
 // Tells search engines which page is which language. They want absolute URLs, so the links are
-// only written when the build knows the site's origin, from SITE_URL.
-function alternates(origin: string | undefined, path: string): string {
+// only written when the build knows the site's origin, from SITE_URL. Visitors whose language has
+// no page are sent from / to the calculator, so only the calculator and / name it as the default.
+function alternates(
+  origin: string | undefined,
+  path: string,
+  paths: Record<Locale, string>,
+): string {
   if (origin === undefined) {
     return '';
   }
+  const isDefault = LOCALES.every((locale) => paths[locale] === TOOLS.pace[locale]);
   const links = [
     `<link rel="canonical" href="${origin}/${path}">`,
     ...LOCALES.map((locale) =>
-      `<link rel="alternate" hreflang="${locale}" href="${origin}/${locale}/">`
+      `<link rel="alternate" hreflang="${locale}" href="${origin}/${paths[locale]}">`
     ),
-    `<link rel="alternate" hreflang="x-default" href="${origin}/">`,
+    ...(isDefault ? [`<link rel="alternate" hreflang="x-default" href="${origin}/">`] : []),
   ];
   return links.map((link) => `  ${link}\n`).join('');
 }
@@ -78,10 +121,18 @@ function escape(text: string): string {
 
 if (import.meta.filename === process.argv[1]) {
   const origin = process.env.SITE_URL?.replace(/\/$/, '');
-  const template = readFileSync('src/page.html', 'utf8');
-  for (const locale of LOCALES) {
-    mkdirSync(`site/${locale}`, { recursive: true });
-    writeFileSync(`site/${locale}/index.html`, page(template, locale, origin));
+  const specs: PageSpec[] = [
+    {
+      template: readFileSync('src/page.html', 'utf8'),
+      paths: TOOLS.pace,
+      description: 'description',
+    },
+  ];
+  for (const spec of specs) {
+    for (const locale of LOCALES) {
+      mkdirSync(`site/${spec.paths[locale]}`, { recursive: true });
+      writeFileSync(`site/${spec.paths[locale]}index.html`, page(spec, locale, origin));
+    }
   }
   writeFileSync('site/index.html', rootPage(origin));
 }
