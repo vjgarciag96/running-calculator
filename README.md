@@ -9,6 +9,10 @@ Your goal stays fixed when you switch distances.
 The calculator also shows men's and women's world records for each distance and is
 available in English and Spanish. [Open the calculator](https://runningtools.duckdns.org/)
 
+A second tool, the distance calculator, tells you how far you get in the time you have at
+your pace: 1:15:00 at 5:45 /km reaches 13.04 km. It rounds down to the nearest 10 m, so
+you can always reach the distance it shows.
+
 ## Run locally
 
 You’ll need Node.js 22.18 or newer and Python 3 for the local server.
@@ -26,5 +30,6 @@ All calculations run in the browser.
 
 - `npm test` runs the unit tests.
 - `npm run test:e2e` tests the built site after `npx playwright install chromium webkit`.
-- `npm run fmt:check` checks formatting, and `npm run size` checks the 10 KiB gzipped
-  size budget after a build.
+- `npm run fmt:check` checks formatting.
+- `npm run size` checks, after a build, that each page and every file it loads stay within
+  10 KiB gzipped.

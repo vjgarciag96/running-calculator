@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-t="distanceTitle">Distance calculator</title>
+  <meta name="description" content="">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="../../icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../styles.css">
+  <script type="module" src="../../distance-app.js"></script>
+  <link rel="modulepreload" href="../../boxes.js">
+  <link rel="modulepreload" href="../../distance.js">
+  <link rel="modulepreload" href="../../format.js">
+  <link rel="modulepreload" href="../../strings.js">
+</head>
+<body>
+  <header>
+    <a class="brand" href="../" lang="en"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M10 2h4"/></svg>Running tools</a>
+    <nav><a href="{pace}" data-t="pace">Pace</a><a href="./" aria-current="page" data-t="distance">Distance</a></nav>
+  </header>
+  <main class="single">
+    <h1 class="sr" data-t="distanceHeading">Distance calculator: how far you run in a time at a pace</h1>
+    <section class="card" aria-labelledby="calculator">
+      <h2 id="calculator" class="sr" data-t="calculator">Calculator</h2>
+      <div class="boxes">
+        <div class="box">
+          <div class="row"><label for="time" data-t="availableField">Time available</label></div>
+          <div class="clock">
+            <div class="pairs" aria-hidden="true">
+              <span class="pair"><span><span class="zeros"></span><span></span></span><small>hh</small></span><span class="colon">:</span>
+              <span class="pair"><span><span class="zeros"></span><span></span></span><small>mm</small></span><span class="colon">:</span>
+              <span class="pair"><span><span class="zeros"></span><span></span></span><small>ss</small></span>
+              <span class="caret"></span>
+            </div>
+            <input id="time" name="time" value="10000" inputmode="numeric" enterkeyhint="done" autocomplete="off" aria-describedby="time-value message">
+          </div>
+          <span id="time-value" class="sr"></span>
+        </div>
+        <div class="box">
+          <div class="row"><label for="pace" data-t="paceField">Pace per km</label></div>
+          <div class="clock">
+            <div class="pairs" aria-hidden="true">
+              <span class="pair"><span><span class="zeros"></span><span></span></span><small>mm</small></span><span class="colon">:</span>
+              <span class="pair"><span><span class="zeros"></span><span></span></span><small>ss</small></span>
+              <span class="caret"></span>
+              <span class="unit" data-t="perKm">/km</span>
+            </div>
+            <input id="pace" name="pace" value="500" inputmode="numeric" enterkeyhint="done" autocomplete="off" aria-describedby="pace-value message">
+          </div>
+          <span id="pace-value" class="sr"></span>
+        </div>
+        <p id="message"></p>
+        <div class="result">
+          <label for="result" data-t="distance">Distance</label>
+          <output id="result" for="time pace"><span>–</span> <span data-t="km">km</span></output>
+          <p data-t="roundedDown">Even pace. Rounded down to the nearest 10 m.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

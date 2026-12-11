@@ -127,6 +127,11 @@ if (import.meta.filename === process.argv[1]) {
       paths: TOOLS.pace,
       description: 'description',
     },
+    {
+      template: readFileSync('src/distance.html', 'utf8'),
+      paths: TOOLS.distance,
+      description: 'distanceDescription',
+    },
   ];
   for (const spec of specs) {
     for (const locale of LOCALES) {

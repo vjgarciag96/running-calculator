@@ -313,6 +313,41 @@ input:focus-visible {
   display: none;
 }
 
+/* The distance page has one card, kept to a readable width. */
+main.single {
+  grid-template-columns: minmax(0, 560px);
+}
+
+.result {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+
+output {
+  font-size: 36px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+output span + span {
+  color: var(--muted);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.result p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
 dl {
   margin: 20px 0 0;
 }

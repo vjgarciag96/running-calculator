@@ -10,6 +10,12 @@ const calculator: PageSpec = {
   description: 'description',
 };
 
+const distance: PageSpec = {
+  template: readFileSync(new URL('../src/distance.html', import.meta.url), 'utf8'),
+  paths: { en: 'en/distance/', es: 'es/distancia/' },
+  description: 'distanceDescription',
+};
+
 /** A page at the calculator's paths made from `template`. */
 function bare(template: string): PageSpec {
   return { ...calculator, template };
@@ -134,4 +140,93 @@ test('without scripts the root page lists each language by its own name', () => 
   const html = rootPage();
   assert.ok(html.includes('<li><a href="en/" hreflang="en" lang="en">English</a></li>'));
   assert.ok(html.includes('<li><a href="es/" hreflang="es" lang="es">Español</a></li>'));
+});
+
+test('the Spanish distance page puts the locale, title and description in the head', () => {
+  const html = page(distance, 'es');
+
+  assert.match(html, /<html lang="es">/);
+  assert.match(html, /<title>Calculadora de distancia<\/title>/);
+  assert.ok(
+    html.includes(
+      '<meta name="description" content="Cuántos kilómetros recorres en el tiempo que tienes a tu ritmo.">',
+    ),
+  );
+});
+
+test('the English distance page puts its title and description in the head', () => {
+  const html = page(distance, 'en');
+
+  assert.match(html, /<title>Distance calculator<\/title>/);
+  assert.ok(
+    html.includes(
+      '<meta name="description" content="How many kilometres you cover in the time you have at your pace.">',
+    ),
+  );
+});
+
+test('the distance page fills every data-t with the locale text', () => {
+  const html = page(distance, 'es');
+
+  assert.doesNotMatch(html, /data-t=/);
+  assert.match(html, /<label for="time">Tiempo disponible<\/label>/);
+  assert.match(html, /<label for="pace">Ritmo por km<\/label>/);
+  assert.match(
+    html,
+    /<h1 class="sr">Calculadora de distancia: cuánto recorres en un tiempo a un ritmo<\/h1>/,
+  );
+  assert.match(html, /<p>Ritmo constante\. Redondeado a la baja a los 10 m más cercanos\.<\/p>/);
+});
+
+test('the distance page loads its files from the site root, two levels up', () => {
+  const html = page(distance, 'en');
+
+  assert.match(html, /<link rel="stylesheet" href="\.\.\/\.\.\/styles\.css">/);
+  assert.match(html, /<script type="module" src="\.\.\/\.\.\/distance-app\.js"><\/script>/);
+});
+
+test('the English distance page links to the English calculator', () => {
+  const html = page(distance, 'en');
+
+  assert.match(
+    html,
+    /<nav><a href="\.\.\/">Pace<\/a><a href="\.\/" aria-current="page">Distance<\/a><\/nav>/,
+  );
+});
+
+test('the Spanish distance page links to the Spanish calculator', () => {
+  const html = page(distance, 'es');
+
+  assert.match(
+    html,
+    /<nav><a href="\.\.\/">Ritmo<\/a><a href="\.\/" aria-current="page">Distancia<\/a><\/nav>/,
+  );
+});
+
+test("the distance page's Running tools link goes to the calculator of its language", () => {
+  const html = page(distance, 'es');
+
+  assert.match(html, /<a class="brand" href="\.\.\/" lang="en">/);
+});
+
+test('distance pages link to each other in both languages when the origin is known', () => {
+  const html = page(distance, 'en', 'https://example.com');
+
+  assert.ok(html.includes('<link rel="canonical" href="https://example.com/en/distance/">'));
+  assert.ok(
+    html.includes(
+      '<link rel="alternate" hreflang="en" href="https://example.com/en/distance/">',
+    ),
+  );
+  assert.ok(
+    html.includes(
+      '<link rel="alternate" hreflang="es" href="https://example.com/es/distancia/">',
+    ),
+  );
+});
+
+test('distance pages do not name a default language page', () => {
+  const html = page(distance, 'es', 'https://example.com');
+
+  assert.doesNotMatch(html, /x-default/);
 });
