@@ -1,5 +1,5 @@
 import { type Box, wireBoxes } from './boxes.ts';
-import { formatDuration, formatKm, keepDigits } from './format.ts';
+import { formatDuration, formatKm } from './format.ts';
 import { DEFAULT_INPUTS, edit, type Inputs, solve } from './inputs.ts';
 import { DISTANCES, paceFor, type PresetId, type Split } from './pace.ts';
 import { type Category, RECORDS } from './records.ts';
@@ -50,12 +50,12 @@ function changeDistance(): void {
   refresh();
 }
 
-function editBox(box: Box): void {
+function editBox(box: Box, digits: string): void {
   // A composition in the Calculated box waits for its end, since one with no digits mustn't make
   // that box the goal on the way.
   const waitsForCommit = box.composing && box.kind !== inputs.goal;
   if (!waitsForCommit) {
-    inputs = edit(inputs, box.kind, keepDigits(box.field.value, box.kind));
+    inputs = edit(inputs, box.kind, digits);
   }
   refresh();
 }
@@ -71,7 +71,7 @@ function render(inputs: Inputs): void {
   for (const kind of ['time', 'pace'] as const) {
     const { field } = boxes[kind];
     const isGoal = kind === inputs.goal;
-    boxes.show(boxes[kind], digits[kind]);
+    boxes.show(kind, digits[kind]);
     const tag = document.getElementById(`${kind}-tag`)!;
     tag.textContent = isGoal ? t.yourGoal : t.calculated;
     field.closest('.box')!.classList.toggle('goal', isGoal);

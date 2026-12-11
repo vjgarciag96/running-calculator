@@ -15,9 +15,9 @@ export interface Boxes {
   readonly pace: Box;
   /**
    * Draws the digits in the box's pairs and spoken value, and in the field unless a composition
-   * is open there. Returns the digits shown, which are the composed ones while composing.
+   * is open there; the box then shows the digits being composed instead.
    */
-  show(box: Box, digits: string): string;
+  show(kind: Goal['kind'], digits: string): void;
   /** Moves each focused field's caret after its digits and draws which boxes are highlighted. */
   syncSelection(): void;
 }
@@ -28,8 +28,11 @@ interface Parts extends Box {
   value: HTMLElement;
 }
 
-/** Finds #time and #pace and their pairs and spoken values, and installs every listener. */
-export function wireBoxes(onEdit: (box: Box) => void, perKm: string): Boxes {
+/**
+ * Finds #time and #pace and their pairs and spoken values, and installs every listener. `onEdit`
+ * gets the box and the digits in its field.
+ */
+export function wireBoxes(onEdit: (box: Box, digits: string) => void, perKm: string): Boxes {
   // The box being composed in and its value when the composition started, kept until it ends.
   let composition: { box: Box; before: string } | undefined;
 
@@ -52,8 +55,9 @@ export function wireBoxes(onEdit: (box: Box) => void, perKm: string): Boxes {
   const boxes = { time: parts('time'), pace: parts('pace') };
 
   for (const box of Object.values(boxes)) {
-    const { field } = box;
-    field.addEventListener('input', () => onEdit(box));
+    const { kind, field } = box;
+    const edited = () => onEdit(box, keepDigits(field.value, kind));
+    field.addEventListener('input', edited);
     // On click because a tap places its caret after focus, which would undo a selection made then.
     field.addEventListener('click', () => {
       field.select();
@@ -85,7 +89,7 @@ export function wireBoxes(onEdit: (box: Box) => void, perKm: string): Boxes {
         field.value = composition!.before;
       }
       composition = undefined;
-      onEdit(box);
+      edited();
     });
   }
   document.addEventListener('selectionchange', syncSelection);
@@ -107,8 +111,9 @@ export function wireBoxes(onEdit: (box: Box) => void, perKm: string): Boxes {
     }
   }
 
-  function show(box: Box, digits: string): string {
-    const { kind, field, pairs, value } = boxes[box.kind];
+  function show(kind: Goal['kind'], digits: string): void {
+    const box = boxes[kind];
+    const { field, pairs, value } = box;
     let shown = digits;
     if (box.composing) {
       // Rewriting the field ends a composition without a compositionend, so it waits for that,
@@ -131,7 +136,6 @@ export function wireBoxes(onEdit: (box: Box) => void, perKm: string): Boxes {
     value.textContent = seconds.ok
       ? formatDuration(seconds.value) + (kind === 'pace' ? ` ${perKm}` : '')
       : '';
-    return shown;
   }
 
   return { ...boxes, show, syncSelection };

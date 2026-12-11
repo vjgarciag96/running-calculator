@@ -1,6 +1,5 @@
 import { wireBoxes } from './boxes.ts';
 import { formatDistance, solveDistance } from './distance.ts';
-import { keepDigits } from './format.ts';
 import type { Goal } from './pace.ts';
 import { type Locale, STRINGS } from './strings.ts';
 
@@ -14,8 +13,12 @@ const result = document.querySelector('#result > :first-child')!;
 // Each box keeps what was typed in it; neither is worked out from the other.
 const digits: Record<Goal['kind'], string> = { time: '10000', pace: '500' };
 
-const boxes = wireBoxes((box) => {
-  digits[box.kind] = keepDigits(box.field.value, box.kind);
+const boxes = wireBoxes((box, typed) => {
+  // The distance waits for a composition to end, so it doesn't blank while a word that will be
+  // dropped is being composed.
+  if (!box.composing) {
+    digits[box.kind] = typed;
+  }
   render();
   boxes.syncSelection();
 }, t.perKm);
@@ -25,7 +28,7 @@ render();
 function render(): void {
   const solved = solveDistance(digits);
   for (const kind of ['time', 'pace'] as const) {
-    boxes.show(boxes[kind], digits[kind]);
+    boxes.show(kind, digits[kind]);
     boxes[kind].field.setAttribute(
       'aria-invalid',
       String(!solved.ok && solved.error[kind] === 'out-of-range'),

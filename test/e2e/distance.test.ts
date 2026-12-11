@@ -1,7 +1,15 @@
 import assert from 'node:assert/strict';
 import { after, afterEach, before, beforeEach, describe, test } from 'node:test';
 import { type Browser, chromium, type Page, webkit } from 'playwright';
-import { boxHighlighted, boxText, description, openPage, serveSite, type Site } from './site.ts';
+import {
+  boxHighlighted,
+  boxText,
+  compose,
+  description,
+  openPage,
+  serveSite,
+  type Site,
+} from './site.ts';
 
 /** Taps each box and types its digits over what it holds, as a runner would. */
 async function enter(page: Page, digits: { time?: string; pace?: string }): Promise<void> {
@@ -205,6 +213,28 @@ for (const type of [chromium, webkit]) {
       await page.keyboard.press('a');
 
       assert.equal(await boxText(page, 'time'), '01:00:00');
+    });
+
+    test('a word being composed over a highlighted box leaves the distance showing', {
+      skip: type !== chromium && 'Playwright cannot compose text in this browser',
+    }, async () => {
+      await page.locator('#time').tap();
+      await boxHighlighted(page, true, 'time');
+
+      await compose(page, ['k', 'か']);
+
+      assert.equal(await result(page), '12.00 km');
+    });
+
+    test('digits composed over a highlighted box give the distance once committed', {
+      skip: type !== chromium && 'Playwright cannot compose text in this browser',
+    }, async () => {
+      await page.locator('#time').tap();
+      await boxHighlighted(page, true, 'time');
+
+      await compose(page, ['4', '45'], '45');
+
+      assert.equal(await result(page), '0.15 km');
     });
 
     test('a screen reader hears the message with an invalid time box', async () => {

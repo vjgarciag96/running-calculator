@@ -166,7 +166,16 @@ test('the distance page fills every data-t with the locale text', () => {
     html,
     /<h1 class="sr">Calculadora de distancia: cuánto recorres en un tiempo a un ritmo<\/h1>/,
   );
-  assert.match(html, /<p>Ritmo constante\. Redondeado a la baja a los 10 m más cercanos\.<\/p>/);
+  assert.match(
+    html,
+    /<p>Ritmo constante\. Redondeado a la baja a los 10\u00a0m más cercanos\.<\/p>/,
+  );
+});
+
+test('the English distance page keeps "10 m" on one line in its help line', () => {
+  const html = page(distance, 'en');
+
+  assert.match(html, /<p>Even pace\. Rounded down to the nearest 10\u00a0m\.<\/p>/);
 });
 
 test('the distance page loads its files from the site root, two levels up', () => {

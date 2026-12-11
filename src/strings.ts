@@ -29,7 +29,8 @@ const en = {
   distanceHeading: 'Distance calculator: how far you run in a time at a pace',
   distanceDescription: 'How many kilometres you cover in the time you have at your pace.',
   availableField: 'Time available',
-  roundedDown: 'Even pace. Rounded down to the nearest 10 m.',
+  // A no-break space, so "m." never wraps onto a line of its own.
+  roundedDown: 'Even pace. Rounded down to the nearest 10\u00a0m.',
 };
 
 export type Messages = Record<keyof typeof en, string>;
@@ -64,7 +65,7 @@ const es: Messages = {
   distanceHeading: 'Calculadora de distancia: cuánto recorres en un tiempo a un ritmo',
   distanceDescription: 'Cuántos kilómetros recorres en el tiempo que tienes a tu ritmo.',
   availableField: 'Tiempo disponible',
-  roundedDown: 'Ritmo constante. Redondeado a la baja a los 10 m más cercanos.',
+  roundedDown: 'Ritmo constante. Redondeado a la baja a los 10\u00a0m más cercanos.',
 };
 
 export const STRINGS = { en, es } satisfies Record<string, Messages>;
