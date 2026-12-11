@@ -253,6 +253,10 @@ for (const type of [chromium, webkit]) {
         { from: 'es/distancia/', link: 'Ritmo', to: '/es/' },
         { from: 'es/distancia/', link: 'Running tools', to: '/es/' },
         { from: 'es/', link: 'Distancia', to: '/es/distancia/' },
+        { from: 'en/marathon/', link: 'Pace', to: '/en/' },
+        { from: 'en/marathon/', link: 'Distance', to: '/en/distance/' },
+        { from: 'es/media-maraton/', link: 'Ritmo', to: '/es/' },
+        { from: 'es/media-maraton/', link: 'Distancia', to: '/es/distancia/' },
       ]
     ) {
       test(`${link} on /${from} goes to ${to}`, async () => {

@@ -1,33 +1,32 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
-import { page, type PageSpec, rootPage, toolPages } from '../scripts/pages.ts';
+import { page, robots, rootPage, sitemap, toolTemplate } from '../scripts/pages.ts';
 import { STRINGS } from '../src/strings.ts';
 
-// The pages the build writes, so a test fails when the build pairs a template with the wrong
-// paths or description.
-const { pace: calculator, distance } = toolPages();
-
-/** A page at the calculator's paths made from `template`. */
-function bare(template: string): PageSpec {
-  return { ...calculator, template };
-}
+// The templates the build uses, so a test fails when the build pairs a tool with the wrong one.
+const template = toolTemplate('pace');
+const distanceTemplate = toolTemplate('distance');
 
 test('page puts the locale, title and description in the head', () => {
-  const html = page(calculator, 'es');
+  const html = page(template, 'es');
   assert.match(html, /<html lang="es">/);
   assert.match(html, /<title>Calculadora de ritmo<\/title>/);
   assert.ok(html.includes(`<meta name="description" content="${STRINGS.es.description}">`));
 });
 
 test('page fills every data-t with the locale text', () => {
-  const html = page(calculator, 'es');
+  const html = page(template, 'es');
   assert.doesNotMatch(html, /data-t=/);
   assert.match(html, /<legend>Distancia<\/legend>/);
   assert.match(html, /<span>Media maratón<\/span>/);
 });
 
 test('page has no mode toggle, Goal legend or results block', () => {
-  const html = page(calculator, 'es');
+  const html = page(template, 'es');
 
   assert.doesNotMatch(html, /name="mode"/, 'mode toggle');
   assert.doesNotMatch(html, /<legend>Objetivo<\/legend>/, 'Goal legend');
@@ -35,7 +34,7 @@ test('page has no mode toggle, Goal legend or results block', () => {
 });
 
 test('the Spanish page labels and tags both boxes', () => {
-  const html = page(calculator, 'es');
+  const html = page(template, 'es');
 
   assert.match(
     html,
@@ -48,7 +47,7 @@ test('the Spanish page labels and tags both boxes', () => {
 });
 
 test('the English page labels and tags both boxes', () => {
-  const html = page(calculator, 'en');
+  const html = page(template, 'en');
 
   assert.match(
     html,
@@ -61,7 +60,7 @@ test('the English page labels and tags both boxes', () => {
 });
 
 test('the English page has a hidden heading that names the calculator', () => {
-  const html = page(calculator, 'en');
+  const html = page(template, 'en');
 
   assert.match(
     html,
@@ -70,23 +69,35 @@ test('the English page has a hidden heading that names the calculator', () => {
 });
 
 test('the Spanish page has a hidden heading that names the calculator', () => {
-  const html = page(calculator, 'es');
+  const html = page(template, 'es');
 
   assert.match(html, /<h1 class="sr">Calculadora de ritmo: tiempo final y parciales de 1 km<\/h1>/);
 });
 
 test('page has no help line', () => {
-  const html = page(calculator, 'en');
+  const html = page(template, 'en');
 
   assert.doesNotMatch(html, /id="help"/);
 });
 
-test('page fails on a data-t with no string', () => {
-  assert.throws(() => page(bare('<p data-t="nope">x</p>'), 'en'), /nope/);
+test('the hub opens on the 10K with a 50:00 goal and a 5:00 pace', () => {
+  const html = page(template, 'en');
+
+  assert.deepEqual(formState(html), { checked: ['10k'], time: '5000', pace: '500' });
 });
 
-test('the English calculator links to the English distance page', () => {
-  const html = page(calculator, 'en');
+test('the form opts out of restoring its fields on reload', () => {
+  const html = page(template, 'en');
+
+  assert.match(html, /<form autocomplete="off">/);
+});
+
+test('page fails on a data-t with no string', () => {
+  assert.throws(() => page('<p data-t="nope">x</p>', 'en'), /nope/);
+});
+
+test('the English hub links to the English distance tool', () => {
+  const html = page(template, 'en');
 
   assert.match(
     html,
@@ -94,8 +105,8 @@ test('the English calculator links to the English distance page', () => {
   );
 });
 
-test('the Spanish calculator links to the Spanish distance page', () => {
-  const html = page(calculator, 'es');
+test('the Spanish hub links to the Spanish distance tool', () => {
+  const html = page(template, 'es');
 
   assert.match(
     html,
@@ -104,15 +115,15 @@ test('the Spanish calculator links to the Spanish distance page', () => {
 });
 
 test('page fails on a link to a tool it does not know', () => {
-  assert.throws(() => page(bare('<a href="{nope}">x</a>'), 'en'), /nope/);
+  assert.throws(() => page('<a href="{nope}">x</a>', 'en'), /nope/);
 });
 
 test('page fails on a link from a page to itself', () => {
-  assert.throws(() => page(bare('<a href="{pace}">x</a>'), 'en'), /pace/);
+  assert.throws(() => page('<a href="{pace}">x</a>', 'en'), /pace/);
 });
 
 test('pages link to each other when the origin is known', () => {
-  const html = page(calculator, 'es', 'https://example.com');
+  const html = page(template, 'es', { origin: 'https://example.com' });
   assert.ok(html.includes('<link rel="canonical" href="https://example.com/es/">'));
   assert.ok(html.includes('<link rel="alternate" hreflang="en" href="https://example.com/en/">'));
   assert.ok(
@@ -124,7 +135,280 @@ test('pages link to each other when the origin is known', () => {
 });
 
 test('without the origin there are no links to alternates', () => {
-  assert.ok(!page(calculator, 'en').includes('hreflang'));
+  assert.ok(!page(template, 'en').includes('hreflang'));
+});
+
+// Each distance page, with the text it is found by and the distance and goal it opens on.
+const DISTANCE_PAGES = [
+  {
+    locale: 'en',
+    preset: '5k',
+    path: 'en/5k/',
+    en: 'en/5k/',
+    es: 'es/5k/',
+    title: '5K pace calculator',
+    description:
+      'Pace per km, finish time and 1 km splits for a 5K (5 km), with the world records.',
+    heading: '5K pace calculator: finish time and 1 km splits',
+    form: { checked: ['5k'], time: '2500', pace: '500' },
+  },
+  {
+    locale: 'en',
+    preset: '10k',
+    path: 'en/10k/',
+    en: 'en/10k/',
+    es: 'es/10k/',
+    title: '10K pace calculator',
+    description:
+      'Pace per km, finish time and 1 km splits for a 10K (10 km), with the world records.',
+    heading: '10K pace calculator: finish time and 1 km splits',
+    form: { checked: ['10k'], time: '5000', pace: '500' },
+  },
+  {
+    locale: 'en',
+    preset: 'half',
+    path: 'en/half-marathon/',
+    en: 'en/half-marathon/',
+    es: 'es/media-maraton/',
+    title: 'Half marathon pace calculator',
+    description:
+      'Pace per km, finish time and 1 km splits for a half marathon (21.0975 km), with the world records.',
+    heading: 'Half marathon pace calculator: finish time and 1 km splits',
+    form: { checked: ['half'], time: '14500', pace: '459' },
+  },
+  {
+    locale: 'en',
+    preset: 'marathon',
+    path: 'en/marathon/',
+    en: 'en/marathon/',
+    es: 'es/maraton/',
+    title: 'Marathon pace calculator',
+    description:
+      'Pace per km, finish time and 1 km splits for a marathon (42.195 km), with the world records.',
+    heading: 'Marathon pace calculator: finish time and 1 km splits',
+    form: { checked: ['marathon'], time: '33000', pace: '459' },
+  },
+  {
+    locale: 'es',
+    preset: '5k',
+    path: 'es/5k/',
+    en: 'en/5k/',
+    es: 'es/5k/',
+    title: 'Calculadora de ritmo para 5K',
+    description:
+      'Ritmo por km, tiempo final y parciales de 1 km para un 5K (5 km), con los récords mundiales.',
+    heading: 'Calculadora de ritmo para 5K: tiempo final y parciales de 1 km',
+    form: { checked: ['5k'], time: '2500', pace: '500' },
+  },
+  {
+    locale: 'es',
+    preset: '10k',
+    path: 'es/10k/',
+    en: 'en/10k/',
+    es: 'es/10k/',
+    title: 'Calculadora de ritmo para 10K',
+    description:
+      'Ritmo por km, tiempo final y parciales de 1 km para un 10K (10 km), con los récords mundiales.',
+    heading: 'Calculadora de ritmo para 10K: tiempo final y parciales de 1 km',
+    form: { checked: ['10k'], time: '5000', pace: '500' },
+  },
+  {
+    locale: 'es',
+    preset: 'half',
+    path: 'es/media-maraton/',
+    en: 'en/half-marathon/',
+    es: 'es/media-maraton/',
+    title: 'Calculadora de ritmo para media maratón',
+    description:
+      'Ritmo por km, tiempo final y parciales de 1 km para una media maratón (21,0975 km), con los récords mundiales.',
+    heading: 'Calculadora de ritmo para media maratón: tiempo final y parciales de 1 km',
+    form: { checked: ['half'], time: '14500', pace: '459' },
+  },
+  {
+    locale: 'es',
+    preset: 'marathon',
+    path: 'es/maraton/',
+    en: 'en/marathon/',
+    es: 'es/maraton/',
+    title: 'Calculadora de ritmo para maratón',
+    description:
+      'Ritmo por km, tiempo final y parciales de 1 km para un maratón (42,195 km), con los récords mundiales.',
+    heading: 'Calculadora de ritmo para maratón: tiempo final y parciales de 1 km',
+    form: { checked: ['marathon'], time: '33000', pace: '459' },
+  },
+] as const;
+
+for (
+  const { locale, preset, path, en, es, title, description, heading, form } of DISTANCE_PAGES
+) {
+  test(`/${path} has its own title, description and heading`, () => {
+    const html = page(template, locale, { preset });
+
+    assert.deepEqual(
+      {
+        title: html.match(/<title>([^<]*)<\/title>/)![1],
+        description: html.match(/<meta name="description" content="([^"]*)">/)![1],
+        heading: html.match(/<h1 class="sr">([^<]*)<\/h1>/)![1],
+      },
+      { title, description, heading },
+    );
+  });
+
+  test(`/${path} opens on its distance and goal`, () => {
+    const html = page(template, locale, { preset });
+
+    assert.deepEqual(formState(html), form);
+  });
+
+  test(`/${path} is its own canonical and links to its other language`, () => {
+    const html = page(template, locale, { preset, origin: 'https://example.com' });
+
+    assert.deepEqual(linkTags(html), [
+      `<link rel="canonical" href="https://example.com/${path}">`,
+      `<link rel="alternate" hreflang="en" href="https://example.com/${en}">`,
+      `<link rel="alternate" hreflang="es" href="https://example.com/${es}">`,
+      `<link rel="alternate" hreflang="x-default" href="https://example.com/${en}">`,
+    ]);
+  });
+}
+
+test('without the origin a distance page has no canonical or alternates', () => {
+  const html = page(template, 'es', { preset: 'marathon' });
+
+  assert.deepEqual(linkTags(html), []);
+});
+
+test('a distance page loads its styles, script and icon from the site root', () => {
+  const html = page(template, 'es', { preset: 'marathon' });
+
+  assert.deepEqual(
+    [...html.matchAll(/(?:href|src)="([^"]*\.(?:css|js|svg))"/g)].map(([, url]) => url),
+    [
+      '../../icon.svg',
+      '../../styles.css',
+      '../../app.js',
+      '../../boxes.js',
+      '../../format.js',
+      '../../inputs.js',
+      '../../pace.js',
+      '../../records.js',
+      '../../strings.js',
+    ],
+  );
+});
+
+test("the brand on a distance page goes to its language's hub", () => {
+  const html = page(template, 'es', { preset: 'marathon' });
+
+  assert.match(html, /<a class="brand" href="\.\.\/"/);
+});
+
+test('the English marathon page marks Pace current and links up to the hub and the distance tool', () => {
+  const html = page(template, 'en', { preset: 'marathon' });
+
+  assert.match(
+    html,
+    /<nav><a href="\.\.\/" aria-current="page">Pace<\/a><a href="\.\.\/distance\/">Distance<\/a><\/nav>/,
+  );
+});
+
+test('the Spanish half marathon page marks Ritmo current and links up to the hub and the distance tool', () => {
+  const html = page(template, 'es', { preset: 'half' });
+
+  assert.match(
+    html,
+    /<nav><a href="\.\.\/" aria-current="page">Ritmo<\/a><a href="\.\.\/distancia\/">Distancia<\/a><\/nav>/,
+  );
+});
+
+test('the brand on a hub stays on the hub', () => {
+  const html = page(template, 'es');
+
+  assert.match(html, /<a class="brand" href="\.\/"/);
+});
+
+test('a hub has no footer', () => {
+  const html = page(template, 'en');
+
+  assert.doesNotMatch(html, /<footer/);
+});
+
+test('a distance page has no footer', () => {
+  const html = page(template, 'es', { preset: 'marathon' });
+
+  assert.doesNotMatch(html, /<footer/);
+});
+
+test('the sitemap lists the twelve hub, distance and distance tool pages under the origin', () => {
+  const xml = sitemap('https://example.com');
+
+  assert.equal(xml, EXAMPLE_SITEMAP);
+});
+
+test('the sitemap lists the distance tool in both languages', () => {
+  const xml = sitemap('https://example.com');
+
+  assert.deepEqual(xml.match(/<loc>[^<]*distan[^<]*<\/loc>/g), [
+    '<loc>https://example.com/en/distance/</loc>',
+    '<loc>https://example.com/es/distancia/</loc>',
+  ]);
+});
+
+test('robots allows everything and points to the sitemap', () => {
+  const text = robots('https://example.com');
+
+  assert.equal(text, 'User-agent: *\nAllow: /\n\nSitemap: https://example.com/sitemap.xml\n');
+});
+
+test('a build with the origin writes the sitemap and robots', () => {
+  const site = build('https://example.com/');
+
+  assert.deepEqual(
+    {
+      sitemap: readFileSync(join(site, 'sitemap.xml'), 'utf8'),
+      robots: readFileSync(join(site, 'robots.txt'), 'utf8'),
+    },
+    {
+      sitemap: EXAMPLE_SITEMAP,
+      robots: 'User-agent: *\nAllow: /\n\nSitemap: https://example.com/sitemap.xml\n',
+    },
+  );
+});
+
+test('a build without the origin removes a stale sitemap and robots', () => {
+  const site = build(undefined, ['sitemap.xml', 'robots.txt']);
+
+  assert.deepEqual(
+    {
+      sitemap: existsSync(join(site, 'sitemap.xml')),
+      robots: existsSync(join(site, 'robots.txt')),
+    },
+    { sitemap: false, robots: false },
+  );
+});
+
+test('a build without the origin writes no canonical or alternates into the pages', () => {
+  const site = build();
+
+  assert.deepEqual(linkTags(readFileSync(join(site, 'es/maraton/index.html'), 'utf8')), []);
+});
+
+test('a build with an empty origin writes no sitemap or robots', () => {
+  const site = build('');
+
+  assert.deepEqual(
+    {
+      sitemap: existsSync(join(site, 'sitemap.xml')),
+      robots: existsSync(join(site, 'robots.txt')),
+    },
+    { sitemap: false, robots: false },
+  );
+});
+
+test('a build with an empty origin writes no canonical or alternates into the pages', () => {
+  const site = build('');
+
+  assert.deepEqual(linkTags(readFileSync(join(site, 'es/maraton/index.html'), 'utf8')), []);
 });
 
 test('without scripts the root page lists each language by its own name', () => {
@@ -133,8 +417,8 @@ test('without scripts the root page lists each language by its own name', () => 
   assert.ok(html.includes('<li><a href="es/" hreflang="es" lang="es">Español</a></li>'));
 });
 
-test('the Spanish distance page puts the locale, title and description in the head', () => {
-  const html = page(distance, 'es');
+test('the Spanish distance tool puts the locale, title and description in the head', () => {
+  const html = page(distanceTemplate, 'es', { tool: 'distance' });
 
   assert.match(html, /<html lang="es">/);
   assert.match(html, /<title>Calculadora de distancia<\/title>/);
@@ -145,8 +429,8 @@ test('the Spanish distance page puts the locale, title and description in the he
   );
 });
 
-test('the English distance page puts its title and description in the head', () => {
-  const html = page(distance, 'en');
+test('the English distance tool puts its title and description in the head', () => {
+  const html = page(distanceTemplate, 'en', { tool: 'distance' });
 
   assert.match(html, /<title>Distance calculator<\/title>/);
   assert.ok(
@@ -156,8 +440,8 @@ test('the English distance page puts its title and description in the head', () 
   );
 });
 
-test('the distance page fills every data-t with the locale text', () => {
-  const html = page(distance, 'es');
+test('the distance tool fills every data-t with the locale text', () => {
+  const html = page(distanceTemplate, 'es', { tool: 'distance' });
 
   assert.doesNotMatch(html, /data-t=/);
   assert.match(html, /<label for="time">Tiempo disponible<\/label>/);
@@ -172,21 +456,27 @@ test('the distance page fills every data-t with the locale text', () => {
   );
 });
 
-test('the English distance page keeps "10 m" on one line in its help line', () => {
-  const html = page(distance, 'en');
+test('the English distance tool keeps "10 m" on one line in its help line', () => {
+  const html = page(distanceTemplate, 'en', { tool: 'distance' });
 
   assert.match(html, /<p>Even pace\. Rounded down to the nearest 10\u00a0m\.<\/p>/);
 });
 
-test('the distance page loads its files from the site root, two levels up', () => {
-  const html = page(distance, 'en');
+test('the distance tool opens on its own 1:00:00 and 5:00', () => {
+  const html = page(distanceTemplate, 'en', { tool: 'distance' });
+
+  assert.deepEqual(formState(html), { checked: [], time: '10000', pace: '500' });
+});
+
+test('the distance tool loads its files from the site root, two levels up', () => {
+  const html = page(distanceTemplate, 'en', { tool: 'distance' });
 
   assert.match(html, /<link rel="stylesheet" href="\.\.\/\.\.\/styles\.css">/);
   assert.match(html, /<script type="module" src="\.\.\/\.\.\/distance-app\.js"><\/script>/);
 });
 
-test('the English distance page links to the English calculator', () => {
-  const html = page(distance, 'en');
+test('the English distance tool links to the English hub', () => {
+  const html = page(distanceTemplate, 'en', { tool: 'distance' });
 
   assert.match(
     html,
@@ -194,8 +484,8 @@ test('the English distance page links to the English calculator', () => {
   );
 });
 
-test('the Spanish distance page links to the Spanish calculator', () => {
-  const html = page(distance, 'es');
+test('the Spanish distance tool links to the Spanish hub', () => {
+  const html = page(distanceTemplate, 'es', { tool: 'distance' });
 
   assert.match(
     html,
@@ -203,30 +493,84 @@ test('the Spanish distance page links to the Spanish calculator', () => {
   );
 });
 
-test("the distance page's Running tools link goes to the calculator of its language", () => {
-  const html = page(distance, 'es');
+test("the distance tool's brand goes to its language's hub", () => {
+  const html = page(distanceTemplate, 'es', { tool: 'distance' });
 
   assert.match(html, /<a class="brand" href="\.\.\/" lang="en">/);
 });
 
-test('distance pages link to each other in both languages when the origin is known', () => {
-  const html = page(distance, 'en', 'https://example.com');
+test('the distance tool links to itself in each language when the origin is known', () => {
+  const html = page(distanceTemplate, 'en', { tool: 'distance', origin: 'https://example.com' });
 
-  assert.ok(html.includes('<link rel="canonical" href="https://example.com/en/distance/">'));
-  assert.ok(
-    html.includes(
-      '<link rel="alternate" hreflang="en" href="https://example.com/en/distance/">',
-    ),
-  );
-  assert.ok(
-    html.includes(
-      '<link rel="alternate" hreflang="es" href="https://example.com/es/distancia/">',
-    ),
+  assert.deepEqual(linkTags(html), [
+    '<link rel="canonical" href="https://example.com/en/distance/">',
+    '<link rel="alternate" hreflang="en" href="https://example.com/en/distance/">',
+    '<link rel="alternate" hreflang="es" href="https://example.com/es/distancia/">',
+  ]);
+});
+
+test('a build writes the distance tool in each language', () => {
+  const site = build();
+
+  assert.deepEqual(
+    {
+      en: existsSync(join(site, 'en/distance/index.html')),
+      es: existsSync(join(site, 'es/distancia/index.html')),
+    },
+    { en: true, es: true },
   );
 });
 
-test('distance pages do not name a default language page', () => {
-  const html = page(distance, 'es', 'https://example.com');
+// The sitemap for https://example.com.
+const EXAMPLE_SITEMAP = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://example.com/en/</loc></url>
+  <url><loc>https://example.com/en/5k/</loc></url>
+  <url><loc>https://example.com/en/10k/</loc></url>
+  <url><loc>https://example.com/en/half-marathon/</loc></url>
+  <url><loc>https://example.com/en/marathon/</loc></url>
+  <url><loc>https://example.com/en/distance/</loc></url>
+  <url><loc>https://example.com/es/</loc></url>
+  <url><loc>https://example.com/es/5k/</loc></url>
+  <url><loc>https://example.com/es/10k/</loc></url>
+  <url><loc>https://example.com/es/media-maraton/</loc></url>
+  <url><loc>https://example.com/es/maraton/</loc></url>
+  <url><loc>https://example.com/es/distancia/</loc></url>
+</urlset>
+`;
 
-  assert.doesNotMatch(html, /x-default/);
-});
+/** The distances checked and the two boxes' values, as the page opens. */
+function formState(html: string): { checked: string[]; time: string; pace: string } {
+  return {
+    checked: [...html.matchAll(/<input type="radio" name="preset" value="([^"]*)" checked>/g)]
+      .map(([, value]) => value),
+    time: html.match(/<input id="time" name="time" value="([^"]*)"/)![1],
+    pace: html.match(/<input id="pace" name="pace" value="([^"]*)"/)![1],
+  };
+}
+
+/** The canonical and alternate link tags in the head. */
+function linkTags(html: string): string[] {
+  return html.match(/<link rel="(?:canonical|alternate)"[^>]*>/g) ?? [];
+}
+
+/**
+ * Runs the build script in a fresh folder, with `stale` files already in
+ * its site/, and returns that site/.
+ */
+function build(siteUrl?: string, stale: string[] = []): string {
+  const root = mkdtempSync(join(tmpdir(), 'pages-'));
+  mkdirSync(join(root, 'site'));
+  for (const file of stale) {
+    writeFileSync(join(root, 'site', file), 'stale');
+  }
+  const env = { ...process.env, SITE_URL: siteUrl };
+  if (siteUrl === undefined) {
+    delete env.SITE_URL;
+  }
+  execFileSync(process.execPath, [new URL('../scripts/pages.ts', import.meta.url).pathname], {
+    cwd: root,
+    env,
+  });
+  return join(root, 'site');
+}

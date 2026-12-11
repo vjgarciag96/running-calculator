@@ -1,6 +1,6 @@
 import { type Box, wireBoxes } from './boxes.ts';
 import { formatDuration, formatKm } from './format.ts';
-import { DEFAULT_INPUTS, edit, type Inputs, solve } from './inputs.ts';
+import { edit, type Inputs, solve } from './inputs.ts';
 import { DISTANCES, paceFor, type PresetId, type Split } from './pace.ts';
 import { type Category, RECORDS } from './records.ts';
 import { type Locale, STRINGS } from './strings.ts';
@@ -16,8 +16,12 @@ const splits = document.querySelector('tbody')!;
 
 const boxes = wireBoxes(editBox, t.perKm);
 
-let inputs = DEFAULT_INPUTS;
-presets.value = inputs.preset;
+// The build writes each page's distance and goal into the form.
+let inputs: Inputs = {
+  preset: presets.value as PresetId,
+  goal: 'time',
+  digits: boxes.time.field.value,
+};
 render(inputs);
 
 for (const radio of presets) {

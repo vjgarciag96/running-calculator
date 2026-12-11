@@ -491,11 +491,26 @@ tbody tr:is(:nth-child(5n), :last-child) td:last-child {
 
   main {
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-    align-items: start;
+    align-items: stretch;
+    padding-bottom: 16px;
+  }
+
+  /* As tall as the goal and records beside it. The rows scroll inside, so they never make the
+     page longer. */
+  .splits {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .fill {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 240px;
   }
 
   .scroll {
-    max-height: 600px;
+    position: absolute;
+    inset: 0;
     overflow: auto;
   }
 

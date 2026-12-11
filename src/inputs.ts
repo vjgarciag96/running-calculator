@@ -10,8 +10,6 @@ export interface Inputs {
   digits: string;
 }
 
-export const DEFAULT_INPUTS: Inputs = { preset: '10k', goal: 'time', digits: '5000' };
-
 export function toGoal(inputs: Inputs): Result<Goal, ParseError> {
   switch (inputs.goal) {
     case 'time': {

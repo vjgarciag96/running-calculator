@@ -42,7 +42,10 @@ export async function serveSite(): Promise<Site> {
   };
 }
 
-/** The page at `path` on a phone-sized touch screen. Every request to another origin fails. */
+/**
+ * The page at `path` ('es/', 'es/maraton/') on a phone-sized touch screen. Every request to another
+ * origin fails.
+ */
 export async function openPage(browser: Browser, site: Site, path = 'en/'): Promise<Page> {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
@@ -153,6 +156,13 @@ export async function scrollBox(
     scrollHeight: box.scrollHeight,
     clientHeight: box.clientHeight,
   }));
+}
+
+/** Where the first element matching `selector` ends, in px from the window's top. */
+export async function bottom(page: Page, selector: string): Promise<number> {
+  return page.locator(selector).first().evaluate((element) =>
+    element.getBoundingClientRect().bottom
+  );
 }
 
 /** A computed style of the Total cell in the splits' row for kilometre `row`, counting from 1. */

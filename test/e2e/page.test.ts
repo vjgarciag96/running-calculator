@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { after, afterEach, before, beforeEach, describe, test } from 'node:test';
 import { type Browser, chromium, type Page, webkit } from 'playwright';
 import {
+  bottom,
   boxHighlighted,
   boxText,
   colour,
@@ -510,64 +511,129 @@ for (const type of [chromium, webkit]) {
       );
     });
 
-    test("a marathon's splits scroll inside their card on a wide screen", async () => {
-      await page.setViewportSize(DESKTOP);
+    // The left column sets the row's height, whatever the window or the number of splits.
+    for (
+      const { width, height, preset } of [
+        { width: 1280, height: 800, preset: '5k' },
+        { width: 1280, height: 800, preset: '10k' },
+        { width: 1280, height: 800, preset: 'half' },
+        { width: 1280, height: 800, preset: 'marathon' },
+        { width: 1280, height: 600, preset: 'marathon' },
+        { width: 1280, height: 2000, preset: 'marathon' },
+        { width: 781, height: 800, preset: 'marathon' },
+      ]
+    ) {
+      test(`on a ${width}×${height} screen the ${preset}'s splits end where the world records end`, async () => {
+        await page.setViewportSize({ width, height });
+
+        await page.locator(`[value="${preset}"]`).click();
+
+        const splits = await bottom(page, '.splits');
+        const records = await bottom(page, 'section[aria-labelledby=records]');
+        assert.ok(
+          Math.abs(splits - records) <= 1,
+          `splits end at ${splits}, records at ${records}`,
+        );
+      });
+    }
+
+    for (const height of [800, 2000]) {
+      test(`a marathon's splits scroll inside their card in a window ${height} px tall`, async () => {
+        await page.setViewportSize({ width: DESKTOP.width, height });
+
+        await page.locator('[value="marathon"]').click();
+
+        const box = await scrollBox(page);
+        assert.ok(
+          box.scrollHeight > box.clientHeight,
+          `${box.scrollHeight} px of splits in a ${box.clientHeight} px box`,
+        );
+      });
+    }
+
+    test("a 5K's splits show every row without scrolling on a wide screen", async () => {
+      await page.setViewportSize({ width: DESKTOP.width, height: 800 });
+
+      await page.locator('[value="5k"]').click();
+
+      const box = await scrollBox(page);
+      assert.equal(box.scrollHeight, box.clientHeight, 'splits box scrolls');
+    });
+
+    test("a marathon's splits do not make the page longer than a 5K's", async () => {
+      await page.setViewportSize({ width: DESKTOP.width, height: 800 });
+      await page.locator('[value="5k"]').click();
+      // main's bottom, not the page's scroll height, which never drops below the window's.
+      const fiveK = await bottom(page, 'main');
 
       await page.locator('[value="marathon"]').click();
 
-      const box = await scrollBox(page);
-      assert.ok(
-        box.scrollHeight > box.clientHeight && box.clientHeight <= 600,
-        `${box.scrollHeight} px of splits in a ${box.clientHeight} px box`,
-      );
+      const marathon = await bottom(page, 'main');
+      assert.ok(Math.abs(marathon - fiveK) <= 1, `main ends at ${marathon}, ${fiveK} for a 5K`);
     });
 
     test("the splits' header row stays in view at the end of a marathon on a wide screen", async () => {
-      await page.setViewportSize(DESKTOP);
+      await page.setViewportSize({ width: DESKTOP.width, height: 800 });
       await page.locator('[value="marathon"]').click();
 
-      await page.locator('tbody tr').last().scrollIntoViewIfNeeded();
+      await page.locator('.scroll').evaluate((box) => box.scrollTop = box.scrollHeight);
 
       const header = await page.locator('th').first().boundingBox();
       const box = await page.locator('.scroll').boundingBox();
-      assert.ok(
-        header!.y >= 0 && Math.abs(header!.y - box!.y) < 1,
-        `header at ${header!.y}, box at ${box!.y}`,
-      );
+      assert.ok(Math.abs(header!.y - box!.y) <= 1, `header at ${header!.y}, box at ${box!.y}`);
     });
 
-    test("the boxes stay in view at the end of a marathon's splits on a wide screen", async () => {
-      await page.setViewportSize(DESKTOP);
+    test("the last of a marathon's splits shows in its box when scrolled to the end on a wide screen", async () => {
+      await page.setViewportSize({ width: DESKTOP.width, height: 800 });
       await page.locator('[value="marathon"]').click();
 
-      await page.locator('tbody tr').last().scrollIntoViewIfNeeded();
+      await page.locator('.scroll').evaluate((box) => box.scrollTop = box.scrollHeight);
 
-      const boxes = await page.locator('.boxes').boundingBox();
+      const row = await page.locator('tbody tr').last().boundingBox();
+      const box = await page.locator('.scroll').boundingBox();
       assert.ok(
-        boxes!.y >= 0 && boxes!.y + boxes!.height <= DESKTOP.height,
-        `boxes at ${boxes!.y}+${boxes!.height}`,
+        row!.y >= box!.y && row!.y + row!.height <= box!.y + box!.height + 1,
+        `last row at ${row!.y}+${row!.height}, box at ${box!.y}+${box!.height}`,
       );
     });
 
-    test("a marathon's splits do not scroll inside their card on a narrow screen", async () => {
-      await page.locator('[value="marathon"]').click();
+    for (const { width, height } of [{ width: 390, height: 844 }, { width: 780, height: 900 }]) {
+      test(`a marathon's splits do not scroll inside their card on a ${width} px screen`, async () => {
+        await page.setViewportSize({ width, height });
 
-      const box = await scrollBox(page);
-      assert.ok(
-        box.scrollHeight <= box.clientHeight,
-        `${box.scrollHeight} px of splits in a ${box.clientHeight} px box`,
-      );
-    });
+        await page.locator('[value="marathon"]').click();
+
+        const box = await scrollBox(page);
+        assert.ok(
+          box.scrollHeight <= box.clientHeight,
+          `${box.scrollHeight} px of splits in a ${box.clientHeight} px box`,
+        );
+      });
+    }
+
+    for (const { width, height } of [{ width: 390, height: 844 }, { width: 780, height: 900 }]) {
+      test(`the splits card holds all of a marathon's rows on a ${width} px screen`, async () => {
+        await page.setViewportSize({ width, height });
+
+        await page.locator('[value="marathon"]').click();
+
+        const card = await bottom(page, '.splits');
+        const row = await bottom(page, 'tbody tr:last-child');
+        assert.ok(card >= row, `card ends at ${card}, last row at ${row}`);
+      });
+    }
 
     test('Tab from the pace box reaches the splits on a wide screen', async () => {
-      await page.setViewportSize(DESKTOP);
+      await page.setViewportSize({ width: DESKTOP.width, height: 800 });
       await page.locator('#pace').focus();
 
       await page.keyboard.press('Tab');
 
-      assert.equal(
-        await page.evaluate(() => document.activeElement?.getAttribute('aria-labelledby')),
-        'splits',
+      assert.ok(
+        await page.locator('.scroll[aria-labelledby=splits]').evaluate((box) =>
+          box === document.activeElement
+        ),
+        'the splits scroll box does not have focus',
       );
     });
 
@@ -645,6 +711,58 @@ for (const type of [chromium, webkit]) {
       const link = page.getByRole('link', { name: 'Running tools', exact: true });
 
       assert.equal(await link.getAttribute('href'), './');
+    });
+
+    test('the Spanish marathon page opens on the marathon with a 3:30:00 goal and its splits', async () => {
+      const marathon = await openPage(browser!, site, 'es/maraton/');
+
+      const shown = {
+        checked: await marathon.locator(':checked').getAttribute('value'),
+        time: await boxText(marathon, 'time'),
+        pace: await boxText(marathon, 'pace'),
+        rows: await marathon.locator('tbody tr').count(),
+        last: await lastSplit(marathon),
+        styled: await marathon.locator('body').evaluate((body) =>
+          getComputedStyle(body).backgroundColor
+        ),
+      };
+      await marathon.context().close();
+      assert.deepEqual(shown, {
+        checked: 'marathon',
+        time: '03:30:00',
+        pace: '04:59',
+        rows: 43,
+        last: ['42,195', '0:58', '3:30:00'],
+        styled: 'rgb(246, 246, 244)',
+      });
+    });
+
+    test('picking the 5K on the marathon page recalculates without leaving it', async () => {
+      const marathon = await openPage(browser!, site, 'es/maraton/');
+
+      await marathon.locator('[value="5k"]').click();
+
+      const shown = { url: marathon.url(), pace: await boxText(marathon, 'pace') };
+      await marathon.context().close();
+      assert.deepEqual(shown, { url: `${site.origin}/es/maraton/`, pace: '42:00' });
+    });
+
+    test('the Running tools link on a distance page goes to the hub of its language', async () => {
+      const marathon = await openPage(browser!, site, 'es/maraton/');
+
+      await marathon.getByRole('link', { name: 'Running tools', exact: true }).click();
+
+      await marathon.waitForURL(`${site.origin}/es/`);
+      await marathon.context().close();
+    });
+
+    test('the nav on a distance page marks the pace tool as the current one', async () => {
+      const marathon = await openPage(browser!, site, 'es/maraton/');
+
+      const current = await marathon.locator('nav [aria-current=page]').textContent();
+
+      await marathon.context().close();
+      assert.equal(current, 'Ritmo');
     });
 
     test('a dark colour scheme shows the dark page and accent', async () => {
