@@ -1,10 +1,11 @@
-// Writes a hub page per language from src/page.html, a page per distance in each language, and a
-// root page that sends visitors to theirs. Search engines only see the text that is in the HTML,
-// so each language and distance needs a page of its own. Run after tsc: `node scripts/pages.ts`.
+// Writes each tool's page per language from its template in src/, a pace page per distance in each
+// language, and a root page that sends visitors to theirs. Search engines only see the text that is
+// in the HTML, so each language, tool and distance needs a page of its own. Run after tsc:
+// `node scripts/pages.ts`.
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { solve } from '../src/inputs.ts';
 import { DISTANCES, type PresetId } from '../src/pace.ts';
-import { type Locale, STRINGS } from '../src/strings.ts';
+import { type Locale, type Messages, STRINGS } from '../src/strings.ts';
 import { COPY } from './copy.ts';
 
 const LOCALES = Object.keys(STRINGS) as Locale[];
@@ -20,29 +21,67 @@ const GOALS: Record<PresetId, string> = {
 // The distance the hub opens on, as the calculator did before each distance had its own page.
 const HUB_PRESET: PresetId = '10k';
 
+export type Tool = 'pace' | 'distance';
+
+// Each tool's template, its page in each language, which templates link to as href="{tool}", and
+// the string for its description meta. The pace tool's page is its language's hub.
+const TOOLS: Record<
+  Tool,
+  { file: string; paths: Record<Locale, string>; description: keyof Messages }
+> = {
+  pace: { file: 'page.html', paths: { en: 'en/', es: 'es/' }, description: 'description' },
+  distance: {
+    file: 'distance.html',
+    paths: { en: 'en/distance/', es: 'es/distancia/' },
+    description: 'distanceDescription',
+  },
+};
+
+/** A page the build writes in each language: a tool's, or the pace tool's for one distance. */
+interface PageId {
+  tool: Tool;
+  preset?: PresetId;
+}
+
+const PAGES: PageId[] = [
+  { tool: 'pace' },
+  ...PRESETS.map((preset): PageId => ({ tool: 'pace', preset })),
+  { tool: 'distance' },
+];
+
+/** The tool's template from src/. */
+export function toolTemplate(tool: Tool): string {
+  return readFileSync(new URL(`../src/${TOOLS[tool].file}`, import.meta.url), 'utf8');
+}
+
 /**
- * The template with every data-t filled in from the locale's strings: the hub without a preset,
- * else the distance's page, which opens on that distance.
+ * The template with every data-t and href="{tool}" filled in for the locale: the pace tool's hub
+ * without a preset, else the distance's page, which opens on that distance.
  */
 export function page(
   template: string,
   locale: Locale,
-  { preset, origin }: { preset?: PresetId; origin?: string } = {},
+  { tool = 'pace', preset, origin }: { tool?: Tool; preset?: PresetId; origin?: string } = {},
 ): string {
-  const up = upToHub(locale, preset);
-  const text = localeText(locale, preset);
-  let html = rebase(template, up);
-  html = fillHead(html, locale, text.description, alternates(origin, path(locale, preset), preset));
-  html = fillForm(html, preset ?? HUB_PRESET);
+  const id = { tool, preset };
+  const here = path(locale, id);
+  const text = localeText(locale, id);
+  let html = rebase(template, upToHub(locale, preset));
+  html = fillHead(html, locale, text.description, alternates(origin, here, id));
+  if (tool === 'pace') {
+    html = fillForm(html, preset ?? HUB_PRESET);
+  }
+  html = fillLinks(html, here, locale);
   return fillText(html, text);
 }
 
 /** The strings for every data-t: the locale's, with a distance page's own title and heading. */
-function localeText(locale: Locale, preset?: PresetId): Record<string, string> {
+function localeText(locale: Locale, { tool, preset }: PageId): Record<string, string> {
   const copy = COPY[locale];
   const distance = preset && copy.distances[preset];
   return {
     ...STRINGS[locale],
+    description: STRINGS[locale][TOOLS[tool].description],
     ...(distance && {
       title: distance.title,
       heading: `${distance.title}: ${copy.headingSuffix}`,
@@ -51,21 +90,22 @@ function localeText(locale: Locale, preset?: PresetId): Record<string, string> {
   };
 }
 
-/** Where a page lives under the site: 'es/' for the hub, 'es/maraton/' for a distance. */
-function path(locale: Locale, preset?: PresetId): string {
-  return preset ? `${locale}/${COPY[locale].distances[preset].slug}/` : `${locale}/`;
+/** Where a page lives under the site: 'es/' for the hub, 'es/maraton/', 'es/distancia/'. */
+function path(locale: Locale, { tool, preset }: PageId): string {
+  const base = TOOLS[tool].paths[locale];
+  return preset ? `${base}${COPY[locale].distances[preset].slug}/` : base;
 }
 
 /** The way from a page up to its language's hub: '' from the hub, '../' from a distance page. */
 function upToHub(locale: Locale, preset?: PresetId): string {
-  const depth = path(locale, preset).split('/').length - 2;
+  const depth = path(locale, { tool: 'pace', preset }).split('/').length - 2;
   return '../'.repeat(depth);
 }
 
-// The template is written for a hub, so a page below it reaches the site root and the hub through
-// `up` first.
+// The pace template is written for a hub, so a page below it reaches the site root and the hub
+// through `up` first.
 function rebase(template: string, up: string): string {
-  return template.replaceAll('="../', `="${up}../`).replace('href="./"', `href="${up || './'}"`);
+  return template.replaceAll('="../', `="${up}../`).replaceAll('href="./"', `href="${up || './'}"`);
 }
 
 function fillHead(html: string, locale: Locale, description: string, links: string): string {
@@ -92,12 +132,36 @@ function fillForm(html: string, preset: PresetId): string {
     );
 }
 
+// Each href="{tool}" goes to that tool's page in the same language. A tool the build doesn't know,
+// or the page itself, means the placeholder is in the wrong template.
+function fillLinks(html: string, here: string, locale: Locale): string {
+  return html.replace(/href="\{([^"]*)\}"/g, (_, tool: string) => {
+    const to = Object.hasOwn(TOOLS, tool) ? TOOLS[tool as Tool].paths[locale] : undefined;
+    if (to === undefined || to === here) {
+      throw new Error(`template: no other tool for href="{${tool}}" on ${here}`);
+    }
+    return `href="${relative(here, to)}"`;
+  });
+}
+
+/** The link from the page at `from` to the page at `to`: 'en/marathon/' to 'en/distance/' is '../distance/'. */
+function relative(from: string, to: string): string {
+  const source = from.split('/').slice(0, -1);
+  const target = to.split('/').slice(0, -1);
+  let shared = 0;
+  while (shared < source.length && source[shared] === target[shared]) {
+    shared++;
+  }
+  const down = target.slice(shared).map((folder) => `${folder}/`).join('');
+  return '../'.repeat(source.length - shared) + down;
+}
+
 function fillText(html: string, text: Record<string, string>): string {
   return html.replace(
     /<(\w+)([^>]*?) data-t="([^"]*)"([^>]*)>[^<]*<\/\1>/g,
     (_, tag, before, key, after) => {
       if (!Object.hasOwn(text, key)) {
-        throw new Error(`page.html: no string for data-t="${key}"`);
+        throw new Error(`template: no string for data-t="${key}"`);
       }
       return `<${tag}${before}${after}>${escape(text[key])}</${tag}>`;
     },
@@ -119,7 +183,7 @@ export function rootPage(origin?: string): string {
   <title>${STRINGS.en.title}</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <script type="module" src="redirect.js"></script>
-${alternates(origin, '')}</head>
+${alternates(origin, '', { tool: 'pace' })}</head>
 <body>
   <noscript><ul>${items.join('')}</ul></noscript>
 </body>
@@ -133,12 +197,10 @@ function languageName(locale: Locale): string {
   return name[0].toLocaleUpperCase(locale) + name.slice(1);
 }
 
-/** Every hub and distance page, for search engines. The root only redirects, so it isn't listed. */
+/** Every page the build writes, for search engines. The root only redirects, so it isn't listed. */
 export function sitemap(origin: string): string {
   const urls = LOCALES.flatMap((locale) =>
-    [undefined, ...PRESETS].map((preset) =>
-      `  <url><loc>${origin}/${path(locale, preset)}</loc></url>\n`
-    )
+    PAGES.map((id) => `  <url><loc>${origin}/${path(locale, id)}</loc></url>\n`)
   );
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -151,20 +213,23 @@ export function robots(origin: string): string {
 }
 
 // Tells search engines which page is which language. They want absolute URLs, so the links are
-// only written when the build knows the site's origin, from SITE_URL. A distance page's
-// alternates are that distance in each language, and its default is the English one; the hubs'
-// default is the root, which picks the language.
-function alternates(origin: string | undefined, canonical: string, preset?: PresetId): string {
+// only written when the build knows the site's origin, from SITE_URL. A page's alternates are the
+// same page in each language. A distance page's default is the English one, and the hubs' default
+// is the root, which picks the language. Visitors whose language has no page are sent from / to
+// the hub, so the distance tool names no default.
+function alternates(origin: string | undefined, canonical: string, id: PageId): string {
   if (origin === undefined) {
     return '';
   }
-  const fallback = preset ? path('en', preset) : '';
+  const fallback = id.tool === 'distance' ? undefined : id.preset ? path('en', id) : '';
   const links = [
     `<link rel="canonical" href="${origin}/${canonical}">`,
     ...LOCALES.map((locale) =>
-      `<link rel="alternate" hreflang="${locale}" href="${origin}/${path(locale, preset)}">`
+      `<link rel="alternate" hreflang="${locale}" href="${origin}/${path(locale, id)}">`
     ),
-    `<link rel="alternate" hreflang="x-default" href="${origin}/${fallback}">`,
+    ...(fallback === undefined
+      ? []
+      : [`<link rel="alternate" hreflang="x-default" href="${origin}/${fallback}">`]),
   ];
   return links.map((link) => `  ${link}\n`).join('');
 }
@@ -176,12 +241,12 @@ function escape(text: string): string {
 if (import.meta.filename === process.argv[1]) {
   // An empty SITE_URL, as the Dockerfile passes without the build arg, is no origin.
   const origin = process.env.SITE_URL?.replace(/\/$/, '') || undefined;
-  const template = readFileSync('src/page.html', 'utf8');
-  for (const locale of LOCALES) {
-    for (const preset of [undefined, ...PRESETS]) {
-      const dir = `site/${path(locale, preset)}`;
+  for (const { tool, preset } of PAGES) {
+    const template = toolTemplate(tool);
+    for (const locale of LOCALES) {
+      const dir = `site/${path(locale, { tool, preset })}`;
       mkdirSync(dir, { recursive: true });
-      writeFileSync(`${dir}index.html`, page(template, locale, { preset, origin }));
+      writeFileSync(`${dir}index.html`, page(template, locale, { tool, preset, origin }));
     }
   }
   writeFileSync('site/index.html', rootPage(origin));

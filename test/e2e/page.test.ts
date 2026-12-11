@@ -756,6 +756,15 @@ for (const type of [chromium, webkit]) {
       await marathon.context().close();
     });
 
+    test('the nav on a distance page marks the pace tool as the current one', async () => {
+      const marathon = await openPage(browser!, site, 'es/maraton/');
+
+      const current = await marathon.locator('nav [aria-current=page]').textContent();
+
+      await marathon.context().close();
+      assert.equal(current, 'Ritmo');
+    });
+
     test('a dark colour scheme shows the dark page and accent', async () => {
       await page.emulateMedia({ colorScheme: 'dark' });
 
