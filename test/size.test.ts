@@ -29,6 +29,14 @@ function incompressible(bytes: number): Buffer {
   return Buffer.concat(blocks).subarray(0, bytes);
 }
 
+/**
+ * The squares of 0 to 499 in binary. gzip -9 packs them into the same size in Node 22, 24 and 25,
+ * which bundle different zlibs, and into a different size at the default level in each.
+ */
+function squares(): string {
+  return Array.from({ length: 500 }, (_, i) => (i * i).toString(2)).join(',');
+}
+
 test('pageFiles follows links, scripts, preloads and imports in imported scripts', () => {
   const root = site({
     'en/index.html':
@@ -104,15 +112,37 @@ test('pageSizes names each page by its path on the site', () => {
   assert.deepEqual(paths, ['/', '/en/', '/en/distance/']);
 });
 
-test('the size check passes a page within the budget', () => {
+test('pageSizes adds up every file the page loads, each gzipped at level 9', () => {
   const root = site({
     'index.html': '<link rel="stylesheet" href="a.css">',
-    'a.css': incompressible(6000),
+    'a.css': squares(),
+  });
+
+  const sizes = pageSizes(root);
+
+  assert.deepEqual(sizes, [{ path: '/', bytes: 1533 }]);
+});
+
+test('the size check passes a page of exactly 10,240 B', () => {
+  const root = site({
+    'index.html': '<link rel="stylesheet" href="a.css">',
+    'a.css': incompressible(10161),
   });
 
   const run = spawnSync(process.execPath, [SCRIPT, root], { encoding: 'utf8' });
 
   assert.equal(run.status, 0, run.stdout + run.stderr);
+});
+
+test('the size check fails a page of 10,241 B', () => {
+  const root = site({
+    'index.html': '<link rel="stylesheet" href="a.css">',
+    'a.css': incompressible(10162),
+  });
+
+  const run = spawnSync(process.execPath, [SCRIPT, root], { encoding: 'utf8' });
+
+  assert.equal(run.status, 1, run.stdout + run.stderr);
 });
 
 test('the size check fails a page that loads more than the budget, counting every file', () => {
@@ -124,5 +154,6 @@ test('the size check fails a page that loads more than the budget, counting ever
 
   const run = spawnSync(process.execPath, [SCRIPT, root], { encoding: 'utf8' });
 
-  assert.equal(run.status, 1, run.stdout);
+  assert.equal(run.status, 1, run.stdout + run.stderr);
+  assert.match(run.stdout, /^\/ 12113 B gzipped \(budget 10240\)$/m, 'report line for /');
 });

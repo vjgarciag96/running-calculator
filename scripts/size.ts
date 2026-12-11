@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
-export const BUDGET = 10240;
+const BUDGET = 10240;
 
 // Any origin will do: it only resolves paths, and tells a reference to another site apart.
 const BASE = 'http://site/';

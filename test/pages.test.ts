@@ -1,20 +1,11 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { page, type PageSpec, rootPage } from '../scripts/pages.ts';
+import { page, type PageSpec, rootPage, toolPages } from '../scripts/pages.ts';
 import { STRINGS } from '../src/strings.ts';
 
-const calculator: PageSpec = {
-  template: readFileSync(new URL('../src/page.html', import.meta.url), 'utf8'),
-  paths: { en: 'en/', es: 'es/' },
-  description: 'description',
-};
-
-const distance: PageSpec = {
-  template: readFileSync(new URL('../src/distance.html', import.meta.url), 'utf8'),
-  paths: { en: 'en/distance/', es: 'es/distancia/' },
-  description: 'distanceDescription',
-};
+// The pages the build writes, so a test fails when the build pairs a template with the wrong
+// paths or description.
+const { pace: calculator, distance } = toolPages();
 
 /** A page at the calculator's paths made from `template`. */
 function bare(template: string): PageSpec {

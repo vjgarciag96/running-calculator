@@ -15,15 +15,26 @@ export interface PageSpec {
   description: keyof Messages;
 }
 
-/** The distance page's directory in each language. */
-export const SLUGS: Record<Locale, string> = { en: 'distance', es: 'distancia' };
-
 // Each tool's page in each language, for the links between tools that templates leave as
 // href="{tool}".
 const TOOLS: Record<string, Record<Locale, string>> = {
   pace: { en: 'en/', es: 'es/' },
-  distance: { en: `en/${SLUGS.en}/`, es: `es/${SLUGS.es}/` },
+  distance: { en: 'en/distance/', es: 'es/distancia/' },
 };
+
+/** Each tool's page, from its template in src/. */
+export function toolPages(): Record<'pace' | 'distance', PageSpec> {
+  const template = (file: string) =>
+    readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8');
+  return {
+    pace: { template: template('page.html'), paths: TOOLS.pace, description: 'description' },
+    distance: {
+      template: template('distance.html'),
+      paths: TOOLS.distance,
+      description: 'distanceDescription',
+    },
+  };
+}
 
 /** The template with every data-t filled in from the locale's strings, and every href="{tool}". */
 export function page(spec: PageSpec, locale: Locale, origin?: string): string {
@@ -121,19 +132,7 @@ function escape(text: string): string {
 
 if (import.meta.filename === process.argv[1]) {
   const origin = process.env.SITE_URL?.replace(/\/$/, '');
-  const specs: PageSpec[] = [
-    {
-      template: readFileSync('src/page.html', 'utf8'),
-      paths: TOOLS.pace,
-      description: 'description',
-    },
-    {
-      template: readFileSync('src/distance.html', 'utf8'),
-      paths: TOOLS.distance,
-      description: 'distanceDescription',
-    },
-  ];
-  for (const spec of specs) {
+  for (const spec of Object.values(toolPages())) {
     for (const locale of LOCALES) {
       mkdirSync(`site/${spec.paths[locale]}`, { recursive: true });
       writeFileSync(`site/${spec.paths[locale]}index.html`, page(spec, locale, origin));
