@@ -34,16 +34,18 @@ export function toPairs(digits: string, kind: Goal['kind']): string[] {
 }
 
 /**
- * Seconds → the digits a user would type, rounded to the nearest second, without leading zeros:
- * 300 as a pace → '500', 3000 as a time → '5000'. '' when it rounds to 0 or doesn't fit the box
- * (a pace of 100:00 or more).
+ * A time or pace in seconds, or a distance in hundredths of a km → the digits a user would type,
+ * rounded to a whole second or hundredth, without leading zeros: 300 as a pace → '500', 3000 as a
+ * time → '5000', 1304 as a distance → '1304'. '' when it rounds to 0 or doesn't fit the box (a
+ * pace of 100:00 or more, a distance of 1000 km or more).
  */
-export function toDigits(seconds: number, kind: Goal['kind']): string {
-  const total = Math.round(seconds);
+export function toDigits(value: number, kind: BoxKind): string {
+  const total = Math.round(value);
   const minutes = Math.floor(total / 60);
-  const number =
-    (kind === 'time' ? Math.floor(minutes / 60) * 10000 + (minutes % 60) * 100 : minutes * 100)
-    + total % 60;
+  const number = kind === 'distance'
+    ? total
+    : (kind === 'time' ? Math.floor(minutes / 60) * 10000 + (minutes % 60) * 100 : minutes * 100)
+      + total % 60;
   const digits = String(number);
   return number > 0 && digits.length <= MAX_DIGITS[kind] ? digits : '';
 }

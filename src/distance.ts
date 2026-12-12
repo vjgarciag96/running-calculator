@@ -1,6 +1,5 @@
 import {
   type BoxKind,
-  MAX_DIGITS,
   parseDuration,
   type ParseError,
   parsePace,
@@ -55,8 +54,8 @@ export function solve({ calculated, digits }: DistanceInputs): DistanceSolved {
     distance: parseDistance(digits.distance),
   };
   const shown = { ...digits, [calculated]: '' };
-  const inputs = KINDS.filter((kind) => kind !== calculated);
-  const invalid = inputs.filter((kind) => {
+  const inputKinds = KINDS.filter((kind) => kind !== calculated);
+  const invalid = inputKinds.filter((kind) => {
     const input = parsed[kind];
     return !input.ok && input.error === 'out-of-range';
   });
@@ -64,7 +63,7 @@ export function solve({ calculated, digits }: DistanceInputs): DistanceSolved {
     return { digits: shown, invalid, message: 'out-of-range' };
   }
   const values = {} as Record<BoxKind, number>;
-  for (const kind of inputs) {
+  for (const kind of inputKinds) {
     const input = parsed[kind];
     if (!input.ok) {
       return { digits: shown, invalid };
@@ -88,10 +87,8 @@ function workOut(
       return toDigits((distance * pace) / 100, 'time');
     case 'pace':
       return toDigits((time * 100) / distance, 'pace');
-    case 'distance': {
-      const digits = String(distanceFor(time as Seconds, pace as SecondsPerKm));
-      return digits !== '0' && digits.length <= MAX_DIGITS.distance ? digits : '';
-    }
+    case 'distance':
+      return toDigits(distanceFor(time as Seconds, pace as SecondsPerKm), 'distance');
   }
 }
 
