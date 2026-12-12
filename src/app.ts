@@ -1,7 +1,7 @@
-import { type Box, wireBoxes } from './boxes.ts';
+import { type Box, clockSpoken, wireBoxes } from './boxes.ts';
 import { formatDuration, formatKm } from './format.ts';
 import { edit, type Inputs, solve } from './inputs.ts';
-import { DISTANCES, paceFor, type PresetId, type Split } from './pace.ts';
+import { DISTANCES, type Goal, paceFor, type PresetId, type Split } from './pace.ts';
 import { type Category, RECORDS } from './records.ts';
 import { type Locale, STRINGS } from './strings.ts';
 
@@ -14,7 +14,11 @@ const presets = form.elements.namedItem('preset') as RadioNodeList;
 const message = document.getElementById('message')!;
 const splits = document.querySelector('tbody')!;
 
-const boxes = wireBoxes(editBox, t.perKm);
+const boxes = wireBoxes(
+  ['time', 'pace'],
+  editBox,
+  (kind, digits) => clockSpoken(kind, digits, t.perKm),
+);
 
 // The build writes each page's distance and goal into the form.
 let inputs: Inputs = {
@@ -54,7 +58,7 @@ function changeDistance(): void {
   refresh();
 }
 
-function editBox(box: Box, digits: string): void {
+function editBox(box: Box<Goal['kind']>, digits: string): void {
   // A composition in the Calculated box waits for its end, since one with no digits mustn't make
   // that box the goal on the way.
   const waitsForCommit = box.composing && box.kind !== inputs.goal;

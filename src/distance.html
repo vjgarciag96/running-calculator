@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title data-t="distanceTitle">Distance calculator</title>
+  <title data-t="title">Distance calculator</title>
   <meta name="description" content="">
   <meta name="color-scheme" content="light dark">
   <link rel="icon" href="../../icon.svg" type="image/svg+xml">
@@ -20,12 +20,12 @@
     <nav><a href="{pace}" data-t="pace">Pace</a><a href="./" aria-current="page" data-t="distance">Distance</a></nav>
   </header>
   <main class="single">
-    <h1 class="sr" data-t="distanceHeading">Distance calculator: how far you run in a time at a pace</h1>
+    <h1 class="sr" data-t="heading">Distance calculator: work out distance, time or pace from the other two</h1>
     <section class="card" aria-labelledby="calculator">
       <h2 id="calculator" class="sr" data-t="calculator">Calculator</h2>
       <div class="boxes">
         <div class="box">
-          <div class="row"><label for="time" data-t="availableField">Time available</label></div>
+          <div class="row"><label for="time" data-t="timeLabel">Time</label><span id="time-tag" class="tag"></span><button id="time-pin" type="button" class="pin" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6l-1 6 3 4H7l3-4zM12 13v8"/></svg><span class="sr" data-t="pinTime">Pin time</span></button></div>
           <div class="clock">
             <div class="pairs" aria-hidden="true">
               <span class="pair"><span><span class="zeros"></span><span></span></span><small>hh</small></span><span class="colon">:</span>
@@ -33,12 +33,12 @@
               <span class="pair"><span><span class="zeros"></span><span></span></span><small>ss</small></span>
               <span class="caret"></span>
             </div>
-            <input id="time" name="time" value="10000" inputmode="numeric" enterkeyhint="done" autocomplete="off" aria-describedby="time-value message">
+            <input id="time" name="time" value="10000" inputmode="numeric" enterkeyhint="done" autocomplete="off" aria-describedby="time-value time-tag message">
           </div>
           <span id="time-value" class="sr"></span>
         </div>
         <div class="box">
-          <div class="row"><label for="pace" data-t="paceField">Pace per km</label></div>
+          <div class="row"><label for="pace" data-t="paceField">Pace per km</label><span id="pace-tag" class="tag"></span><button id="pace-pin" type="button" class="pin" aria-pressed="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6l-1 6 3 4H7l3-4zM12 13v8"/></svg><span class="sr" data-t="pinPace">Pin pace</span></button></div>
           <div class="clock">
             <div class="pairs" aria-hidden="true">
               <span class="pair"><span><span class="zeros"></span><span></span></span><small>mm</small></span><span class="colon">:</span>
@@ -46,16 +46,25 @@
               <span class="caret"></span>
               <span class="unit" data-t="perKm">/km</span>
             </div>
-            <input id="pace" name="pace" value="500" inputmode="numeric" enterkeyhint="done" autocomplete="off" aria-describedby="pace-value message">
+            <input id="pace" name="pace" value="500" inputmode="numeric" enterkeyhint="done" autocomplete="off" aria-describedby="pace-value pace-tag message">
           </div>
           <span id="pace-value" class="sr"></span>
         </div>
-        <p id="message"></p>
-        <div class="result">
-          <label for="result" data-t="distance">Distance</label>
-          <output id="result" for="time pace"><span>–</span> <span data-t="km">km</span></output>
-          <p data-t="roundedDown">Even pace. Rounded down to the nearest 10 m.</p>
+        <div class="box">
+          <div class="row"><label for="distance" data-t="distance">Distance</label><span id="distance-tag" class="tag" data-t="calculated">Calculated</span><button id="distance-pin" type="button" class="pin" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6l-1 6 3 4H7l3-4zM12 13v8"/></svg><span class="sr" data-t="pinDistance">Pin distance</span></button></div>
+          <div class="clock">
+            <div class="pairs" aria-hidden="true">
+              <span class="pair"><span><span class="zeros"></span><span></span></span><small></small></span><span class="colon" data-t="decimal">.</span>
+              <span class="pair"><span><span class="zeros"></span><span></span></span><small></small></span>
+              <span class="caret"></span>
+              <span class="unit" data-t="km">km</span>
+            </div>
+            <input id="distance" name="distance" value="1200" inputmode="numeric" enterkeyhint="done" autocomplete="off" aria-describedby="distance-value distance-tag message">
+          </div>
+          <span id="distance-value" class="sr"></span>
         </div>
+        <p id="message"></p>
+        <p class="note"><span data-t="evenPace">Even pace</span>. <span id="rounded" data-t="roundedDown">Rounded down to the nearest 10 m.</span></p>
       </div>
     </section>
   </main>

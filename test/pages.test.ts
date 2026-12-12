@@ -424,7 +424,7 @@ test('the Spanish distance tool puts the locale, title and description in the he
   assert.match(html, /<title>Calculadora de distancia<\/title>/);
   assert.ok(
     html.includes(
-      '<meta name="description" content="Cuántos kilómetros recorres en el tiempo que tienes a tu ritmo.">',
+      '<meta name="description" content="Calcula cuánto recorres, cuánto tardas o a qué ritmo vas, a partir de los otros dos.">',
     ),
   );
 });
@@ -435,7 +435,7 @@ test('the English distance tool puts its title and description in the head', () 
   assert.match(html, /<title>Distance calculator<\/title>/);
   assert.ok(
     html.includes(
-      '<meta name="description" content="How many kilometres you cover in the time you have at your pace.">',
+      '<meta name="description" content="Work out how far you run, how long it takes or the pace you need, from the other two.">',
     ),
   );
 });
@@ -444,28 +444,92 @@ test('the distance tool fills every data-t with the locale text', () => {
   const html = page(distanceTemplate, 'es', { tool: 'distance' });
 
   assert.doesNotMatch(html, /data-t=/);
-  assert.match(html, /<label for="time">Tiempo disponible<\/label>/);
-  assert.match(html, /<label for="pace">Ritmo por km<\/label>/);
+});
+
+test('the English distance tool says it works out any of distance, time or pace', () => {
+  const html = page(distanceTemplate, 'en', { tool: 'distance' });
+
   assert.match(
     html,
-    /<h1 class="sr">Calculadora de distancia: cuánto recorres en un tiempo a un ritmo<\/h1>/,
-  );
-  assert.match(
-    html,
-    /<p>Ritmo constante\. Redondeado a la baja a los 10\u00a0m más cercanos\.<\/p>/,
+    /<h1 class="sr">Distance calculator: work out distance, time or pace from the other two<\/h1>/,
   );
 });
 
-test('the English distance tool keeps "10 m" on one line in its help line', () => {
-  const html = page(distanceTemplate, 'en', { tool: 'distance' });
+test('the Spanish distance tool says it works out any of distance, time or pace', () => {
+  const html = page(distanceTemplate, 'es', { tool: 'distance' });
 
-  assert.match(html, /<p>Even pace\. Rounded down to the nearest 10\u00a0m\.<\/p>/);
+  assert.match(
+    html,
+    /<h1 class="sr">Calculadora de distancia: calcula la distancia, el tiempo o el ritmo a partir de los otros dos<\/h1>/,
+  );
 });
 
-test('the distance tool opens on its own 1:00:00 and 5:00', () => {
+test('the English distance tool labels its three boxes and tags the distance Calculated', () => {
   const html = page(distanceTemplate, 'en', { tool: 'distance' });
 
-  assert.deepEqual(formState(html), { checked: [], time: '10000', pace: '500' });
+  assert.deepEqual(boxRows(html), [
+    { label: 'Time', tag: '', pin: 'Pin time', pressed: 'false' },
+    { label: 'Pace per km', tag: '', pin: 'Pin pace', pressed: 'true' },
+    { label: 'Distance', tag: 'Calculated', pin: 'Pin distance', pressed: 'false' },
+  ]);
+});
+
+test('the Spanish distance tool labels its three boxes and names its pins in Spanish', () => {
+  const html = page(distanceTemplate, 'es', { tool: 'distance' });
+
+  assert.deepEqual(boxRows(html), [
+    { label: 'Tiempo', tag: '', pin: 'Fijar el tiempo', pressed: 'false' },
+    { label: 'Ritmo por km', tag: '', pin: 'Fijar el ritmo', pressed: 'true' },
+    { label: 'Distancia', tag: 'Calculado', pin: 'Fijar la distancia', pressed: 'false' },
+  ]);
+});
+
+test('the English distance box separates kilometres with a point', () => {
+  const html = page(distanceTemplate, 'en', { tool: 'distance' });
+
+  assert.match(html, /<span class="colon">\.<\/span>/);
+});
+
+test('the Spanish distance box separates kilometres with a comma', () => {
+  const html = page(distanceTemplate, 'es', { tool: 'distance' });
+
+  assert.match(html, /<span class="colon">,<\/span>/);
+});
+
+test('the English distance tool notes an even pace and rounding down, keeping "10 m" on one line', () => {
+  const html = page(distanceTemplate, 'en', { tool: 'distance' });
+
+  assert.match(
+    html,
+    /<p class="note"><span>Even pace<\/span>\. <span id="rounded">Rounded down to the nearest 10 m\.<\/span><\/p>/,
+  );
+});
+
+test('the Spanish distance tool notes an even pace and rounding down', () => {
+  const html = page(distanceTemplate, 'es', { tool: 'distance' });
+
+  assert.match(
+    html,
+    /<p class="note"><span>Ritmo constante<\/span>\. <span id="rounded">Redondeado a la baja a los 10 m más cercanos\.<\/span><\/p>/,
+  );
+});
+
+test('the distance tool has no results block', () => {
+  const html = page(distanceTemplate, 'en', { tool: 'distance' });
+
+  assert.doesNotMatch(html, /<output/);
+});
+
+test('the distance tool opens on its own 1:00:00, 5:00 and 12.00 km', () => {
+  const html = page(distanceTemplate, 'en', { tool: 'distance' });
+
+  assert.deepEqual(
+    {
+      ...formState(html),
+      distance: html.match(/<input id="distance" name="distance" value="([^"]*)"/)![1],
+    },
+    { checked: [], time: '10000', pace: '500', distance: '1200' },
+  );
 });
 
 test('the distance tool loads its files from the site root, two levels up', () => {
@@ -547,6 +611,17 @@ function formState(html: string): { checked: string[]; time: string; pace: strin
     time: html.match(/<input id="time" name="time" value="([^"]*)"/)![1],
     pace: html.match(/<input id="pace" name="pace" value="([^"]*)"/)![1],
   };
+}
+
+/** Each box's label, tag, pin name and whether its pin is pressed, in order. */
+function boxRows(
+  html: string,
+): { label: string; tag: string; pin: string; pressed: string }[] {
+  return [
+    ...html.matchAll(
+      /<label for="\w+">([^<]*)<\/label><span id="\w+-tag" class="tag">([^<]*)<\/span><button [^>]*aria-pressed="(\w+)">.*?<span class="sr">([^<]*)<\/span><\/button>/g,
+    ),
+  ].map(([, label, tag, pressed, pin]) => ({ label, tag, pin, pressed }));
 }
 
 /** The canonical and alternate link tags in the head. */
