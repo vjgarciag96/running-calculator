@@ -11,9 +11,18 @@ export type BoxKind = Goal['kind'] | 'distance';
 /** How many digits a box holds: hh mm ss for a time, mm ss for a pace, ddd dd for a distance. */
 export const MAX_DIGITS: Record<BoxKind, number> = { time: 6, pace: 4, distance: 5 };
 
-/** What a box's field may hold: only digits, the first ones that fit. '4:30' → '430'. */
+/**
+ * What a box's field may hold: only digits, the first ones that fit. '4:30' → '430'. A distance
+ * with a '.' or ',' is km, its decimals cut or padded to 2: '42.195' → '4219', '13,5' → '1350'.
+ */
 export function keepDigits(text: string, kind: BoxKind): string {
-  return text.replace(/\D/g, '').slice(0, MAX_DIGITS[kind]);
+  const kept = kind === 'distance'
+    ? text.replace(
+      /[.,]([^.,]*)$/,
+      (_, decimals) => (decimals.replace(/\D/g, '') + '00').slice(0, 2),
+    )
+    : text;
+  return kept.replace(/\D/g, '').slice(0, MAX_DIGITS[kind]);
 }
 
 /**

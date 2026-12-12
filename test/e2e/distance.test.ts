@@ -551,6 +551,15 @@ for (const type of [chromium, webkit]) {
       assert.equal(await boxText(page, 'distance'), '013.04');
     });
 
+    test('pasting 42.195 over the highlighted distance reads it as km and shows 042.19', async () => {
+      await page.locator('#distance').tap();
+      await boxHighlighted(page, true, 'distance');
+
+      await page.keyboard.insertText('42.195');
+
+      assert.equal(await boxText(page, 'distance'), '042.19');
+    });
+
     test('a letter on a highlighted box keeps the value', async () => {
       await page.locator('#time').tap();
       await boxHighlighted(page, true, 'time');
