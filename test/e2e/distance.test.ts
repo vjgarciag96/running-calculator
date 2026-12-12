@@ -28,7 +28,7 @@ async function pinBox(page: Page, kind: BoxKind): Promise<void> {
 }
 
 /** What each box shows, which box is pinned and which one is tagged Calculated. */
-async function shown(page: Page, separator = '.'): Promise<{
+async function shown(page: Page): Promise<{
   time: string;
   pace: string;
   distance: string;
@@ -40,7 +40,7 @@ async function shown(page: Page, separator = '.'): Promise<{
   return {
     time: await boxText(page, 'time'),
     pace: await boxText(page, 'pace'),
-    distance: await boxText(page, 'distance', separator),
+    distance: await boxText(page, 'distance'),
     pinned: await kindOf('.pin[aria-pressed=true]'),
     calculated: await kindOf('.tag:not(:empty)'),
   };
@@ -243,7 +243,7 @@ for (const type of [chromium, webkit]) {
 
       await enter(spanish, { time: '11500', pace: '545' });
 
-      const distance = await boxText(spanish, 'distance', ',');
+      const distance = await boxText(spanish, 'distance');
       await spanish.context().close();
       assert.equal(distance, '013,04');
     });
@@ -264,6 +264,25 @@ for (const type of [chromium, webkit]) {
         note: 'Ritmo constante. Redondeado a la baja a los 10 m más cercanos.',
       });
     });
+
+    for (
+      const { name, path } of [
+        { name: 'English', path: 'en/distance/' },
+        { name: 'Spanish', path: 'es/distancia/' },
+      ]
+    ) {
+      test(`a screen reader hears the ${name} time and pace as 1:00:00 and 5:00 /km`, async () => {
+        const opened = await openPage(browser!, site, path);
+
+        const heard = {
+          time: await opened.locator('#time-value').textContent(),
+          pace: await opened.locator('#pace-value').textContent(),
+        };
+
+        await opened.context().close();
+        assert.deepEqual(heard, { time: '1:00:00', pace: '5:00 /km' });
+      });
+    }
 
     test('a screen reader hears the Spanish distance and its tag', async () => {
       const spanish = await openPage(browser!, site, 'es/distancia/');
@@ -366,7 +385,7 @@ for (const type of [chromium, webkit]) {
         await enter(page, digits);
 
         const result = {
-          box: await boxText(page, empty, empty === 'distance' ? '.' : ':'),
+          box: await boxText(page, empty),
           message: await page.locator('#message').textContent(),
         };
         assert.deepEqual(result, { box: shows, message: "The result doesn't fit in its box." });
@@ -384,7 +403,7 @@ for (const type of [chromium, webkit]) {
     test('10:00 at 7:00 gives a Calculated distance of 1.42, rounded down', async () => {
       await enter(page, { time: '1000', pace: '700' });
 
-      assert.equal(await boxText(page, 'distance', '.'), '001.42');
+      assert.equal(await boxText(page, 'distance'), '001.42');
     });
 
     test('the note says the distance is rounded down while it is Calculated', async () => {
@@ -416,7 +435,7 @@ for (const type of [chromium, webkit]) {
 
       const result = {
         ...await problem(page, 'time'),
-        distance: await boxText(page, 'distance', '.'),
+        distance: await boxText(page, 'distance'),
       };
       assert.deepEqual(result, {
         invalid: 'true',
@@ -432,7 +451,7 @@ for (const type of [chromium, webkit]) {
 
       const result = {
         ...await problem(page, 'time'),
-        distance: await boxText(page, 'distance', '.'),
+        distance: await boxText(page, 'distance'),
       };
       assert.deepEqual(result, { invalid: 'false', message: '', distance: '015.00' });
     });
@@ -461,7 +480,7 @@ for (const type of [chromium, webkit]) {
 
       const result = {
         ...await problem(page, 'time'),
-        distance: await boxText(page, 'distance', '.'),
+        distance: await boxText(page, 'distance'),
       };
       assert.deepEqual(result, { invalid: 'false', message: '', distance: '000.00' });
     });
@@ -471,7 +490,7 @@ for (const type of [chromium, webkit]) {
 
       const result = {
         ...await problem(page, 'pace'),
-        distance: await boxText(page, 'distance', '.'),
+        distance: await boxText(page, 'distance'),
       };
       assert.deepEqual(result, { invalid: 'false', message: '', distance: '000.00' });
     });
@@ -482,7 +501,7 @@ for (const type of [chromium, webkit]) {
 
       await page.keyboard.press('Backspace');
 
-      assert.equal(await boxText(page, 'distance', '.'), '000.00');
+      assert.equal(await boxText(page, 'distance'), '000.00');
     });
 
     test('Backspace on a highlighted box leaves it empty with a caret', async () => {
@@ -511,7 +530,7 @@ for (const type of [chromium, webkit]) {
 
       await page.keyboard.press('Backspace');
 
-      assert.equal(await boxText(page, 'distance', '.'), '001.30');
+      assert.equal(await boxText(page, 'distance'), '001.30');
     });
 
     test('pasting 4:30 over the highlighted pace shows 04:30', async () => {
@@ -529,7 +548,7 @@ for (const type of [chromium, webkit]) {
 
       await page.keyboard.insertText('13.04');
 
-      assert.equal(await boxText(page, 'distance', '.'), '013.04');
+      assert.equal(await boxText(page, 'distance'), '013.04');
     });
 
     test('a letter on a highlighted box keeps the value', async () => {
@@ -549,7 +568,7 @@ for (const type of [chromium, webkit]) {
 
       await compose(page, ['k', 'か']);
 
-      assert.equal(await boxText(page, 'distance', '.'), '012.00');
+      assert.equal(await boxText(page, 'distance'), '012.00');
     });
 
     test('digits composed over a highlighted box give the distance once committed', {
@@ -560,7 +579,7 @@ for (const type of [chromium, webkit]) {
 
       await compose(page, ['4', '45'], '45');
 
-      assert.equal(await boxText(page, 'distance', '.'), '000.15');
+      assert.equal(await boxText(page, 'distance'), '000.15');
     });
 
     test('a screen reader hears the message with an invalid time box', async () => {

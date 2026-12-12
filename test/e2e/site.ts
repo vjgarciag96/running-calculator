@@ -108,16 +108,12 @@ export async function compose(page: Page, updates: string[], commit?: string): P
 }
 
 /**
- * The digits a box shows, as the user reads them: '00:45:00', '04:30' for a pace, or '012.00' for
- * a distance with `separator` '.'.
+ * The digits a box shows, as the user reads them, with the separators the page draws between
+ * them: '00:45:00', '04:30' for a pace, or '012.00' for a distance ('012,00' in Spanish).
  */
-export async function boxText(
-  page: Page,
-  kind: BoxKind = 'time',
-  separator = ':',
-): Promise<string> {
-  const pairs = await page.locator(`.clock:has(#${kind}) .pair > :first-child`).allTextContents();
-  return pairs.join(separator);
+export async function boxText(page: Page, kind: BoxKind = 'time'): Promise<string> {
+  const parts = page.locator(`.clock:has(#${kind}) :is(.pair > :first-child, .colon)`);
+  return (await parts.allTextContents()).join('');
 }
 
 /** The tag over a box: "Your goal" or "Calculated". */
