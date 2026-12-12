@@ -7,10 +7,11 @@ import {
   type Result,
   toDigits,
 } from './format.ts';
-import type { Goal, Seconds, SecondsPerKm } from './pace.ts';
+import type { Seconds, SecondsPerKm } from './pace.ts';
 import type { Locale } from './strings.ts';
 
-const KINDS: BoxKind[] = ['time', 'pace', 'distance'];
+/** The page's boxes, in order. */
+export const KINDS: BoxKind[] = ['time', 'pace', 'distance'];
 
 /**
  * Everything the page holds. One box is pinned and stays an input; of the other two, one is an
@@ -136,21 +137,6 @@ export function distanceFor(seconds: Seconds, secondsPerKm: SecondsPerKm): numbe
   // Both are whole numbers, so a quotient that isn't whole is at least 1/5999 from the next
   // one, far more than float error, and flooring it never loses 10 m.
   return Math.floor((seconds * 100) / secondsPerKm);
-}
-
-/** The result for both boxes' digits, or each box's parse error ('empty' | 'out-of-range'). */
-export function solveDistance(
-  digits: Record<Goal['kind'], string>,
-): Result<number, Partial<Record<Goal['kind'], ParseError>>> {
-  const time = parseDuration(digits.time);
-  const pace = parsePace(digits.pace);
-  if (time.ok && pace.ok) {
-    return { ok: true, value: distanceFor(time.value, pace.value) };
-  }
-  return {
-    ok: false,
-    error: { ...(time.ok ? {} : { time: time.error }), ...(pace.ok ? {} : { pace: pace.error }) },
-  };
 }
 
 /**

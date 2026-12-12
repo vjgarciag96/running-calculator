@@ -9,7 +9,6 @@ import {
   parseDistance,
   pin,
   solve,
-  solveDistance,
 } from '../src/distance.ts';
 import type { BoxKind } from '../src/format.ts';
 import type { Seconds, SecondsPerKm } from '../src/pace.ts';
@@ -53,45 +52,6 @@ test('distanceFor gives 8.20 km for 0:41 at 0:05, with no float error from divid
 
 test('distanceFor gives 359,999 km for the longest time at the fastest pace', () => {
   assert.equal(distanceFor(359999 as Seconds, 1 as SecondsPerKm), 35999900);
-});
-
-test('solveDistance gives the distance for both boxes', () => {
-  assert.deepEqual(solveDistance({ time: '11500', pace: '545' }), { ok: true, value: 1304 });
-});
-
-test('solveDistance reports an empty time box', () => {
-  assert.deepEqual(solveDistance({ time: '', pace: '500' }), {
-    ok: false,
-    error: { time: 'empty' },
-  });
-});
-
-test('solveDistance reports a pace of zero as empty', () => {
-  assert.deepEqual(solveDistance({ time: '10000', pace: '000' }), {
-    ok: false,
-    error: { pace: 'empty' },
-  });
-});
-
-test('solveDistance reports a time over range', () => {
-  assert.deepEqual(solveDistance({ time: '17500', pace: '500' }), {
-    ok: false,
-    error: { time: 'out-of-range' },
-  });
-});
-
-test('solveDistance reports a pace over range', () => {
-  assert.deepEqual(solveDistance({ time: '10000', pace: '575' }), {
-    ok: false,
-    error: { pace: 'out-of-range' },
-  });
-});
-
-test('solveDistance reports both boxes when both are wrong', () => {
-  assert.deepEqual(solveDistance({ time: '17500', pace: '' }), {
-    ok: false,
-    error: { time: 'out-of-range', pace: 'empty' },
-  });
 });
 
 test('formatDistance always shows two decimals in English', () => {

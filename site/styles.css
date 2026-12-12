@@ -198,6 +198,46 @@ label[for] {
   font-weight: 600;
 }
 
+/* Keeps a tag beside the pin that follows it. */
+.tag {
+  margin-inline-start: auto;
+}
+
+/* 44 px square, so it is easy to tap, and as tall as the label's line, so the row keeps its height.
+   The icon lines up with the box's edge. */
+.pin {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -12px -13px -12px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  align-self: center;
+}
+
+.pin:hover {
+  color: var(--ink);
+}
+
+.pin[aria-pressed='true'] {
+  color: var(--accent);
+}
+
+.pin[aria-pressed='true'] svg {
+  fill: currentColor;
+}
+
+/* Inside the tap target, so the ring doesn't run into the box below. */
+.pin:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+
 input:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
@@ -245,6 +285,11 @@ input:focus-visible {
   font-size: 15px;
 }
 
+/* The distance box has no hh mm ss under its digits, but stays as tall as the clocks. */
+.pair small {
+  min-height: 1.2em;
+}
+
 /* Zeros the user hasn't typed, so 00:00:45 shows which digits are theirs. */
 .zeros,
 .colon {
@@ -264,6 +309,11 @@ input:focus-visible {
     forced-color-adjust: none;
     background: Highlight;
     color: HighlightText;
+  }
+
+  .pin[aria-pressed='true'] {
+    forced-color-adjust: none;
+    color: Highlight;
   }
 }
 
@@ -313,39 +363,15 @@ input:focus-visible {
   display: none;
 }
 
-/* The distance page has one card, kept to a readable width. */
-main.single {
-  grid-template-columns: minmax(0, 560px);
-}
-
-.result {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding-top: 20px;
-  border-top: 1px solid var(--line);
-  font-size: 14px;
-}
-
-output {
-  font-size: 36px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
-  overflow-wrap: anywhere;
-}
-
-output span + span {
-  color: var(--muted);
-  font-size: 17px;
-  font-weight: 600;
-  letter-spacing: 0;
-}
-
-.result p {
+.note {
   margin: 0;
   color: var(--muted);
   font-size: 13px;
+}
+
+/* The distance page has one card, kept to a readable width. */
+main.single {
+  grid-template-columns: minmax(0, 560px);
 }
 
 dl {

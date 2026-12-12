@@ -17,6 +17,7 @@ const en = {
   yourGoal: 'Your goal',
   calculated: 'Calculated',
   'out-of-range': 'Minutes and seconds go up to 59, and the time must be above 0.',
+  doesntFit: "The result doesn't fit in its box.",
   records: 'World records',
   men: 'Men',
   women: 'Women',
@@ -25,12 +26,6 @@ const en = {
   km: 'km',
   split: 'Split',
   total: 'Total',
-  distanceTitle: 'Distance calculator',
-  distanceHeading: 'Distance calculator: how far you run in a time at a pace',
-  distanceDescription: 'How many kilometres you cover in the time you have at your pace.',
-  availableField: 'Time available',
-  // A no-break space, so "m." never wraps onto a line of its own.
-  roundedDown: 'Even pace. Rounded down to the nearest 10\u00a0m.',
 };
 
 export type Messages = Record<keyof typeof en, string>;
@@ -53,6 +48,7 @@ const es: Messages = {
   calculated: 'Calculado',
   'out-of-range':
     'Los minutos y los segundos llegan hasta 59, y el tiempo tiene que ser mayor que 0.',
+  doesntFit: 'El resultado no cabe en su casilla.',
   records: 'Récords mundiales',
   men: 'Hombres',
   women: 'Mujeres',
@@ -61,11 +57,6 @@ const es: Messages = {
   km: 'km',
   split: 'Parcial',
   total: 'Total',
-  distanceTitle: 'Calculadora de distancia',
-  distanceHeading: 'Calculadora de distancia: cuánto recorres en un tiempo a un ritmo',
-  distanceDescription: 'Cuántos kilómetros recorres en el tiempo que tienes a tu ritmo.',
-  availableField: 'Tiempo disponible',
-  roundedDown: 'Ritmo constante. Redondeado a la baja a los 10\u00a0m más cercanos.',
 };
 
 export const STRINGS = { en, es } satisfies Record<string, Messages>;

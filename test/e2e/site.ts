@@ -6,7 +6,7 @@ import type { AddressInfo } from 'node:net';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Browser, Page } from 'playwright';
-import type { Goal } from '../../src/pace.ts';
+import type { BoxKind } from '../../src/format.ts';
 
 export interface Site {
   origin: string;
@@ -68,7 +68,7 @@ export async function openPage(browser: Browser, site: Site, path = 'en/'): Prom
 export async function boxHighlighted(
   page: Page,
   highlighted: boolean,
-  kind: Goal['kind'],
+  kind: BoxKind,
 ): Promise<void> {
   await page.waitForFunction(
     ([highlighted, kind]) => {
@@ -107,14 +107,21 @@ export async function compose(page: Page, updates: string[], commit?: string): P
     : cdp.send('Input.imeSetComposition', { text: '', selectionStart: 0, selectionEnd: 0 }));
 }
 
-/** The digits a box shows, as the user reads them: '00:45:00', or '04:30' for a pace. */
-export async function boxText(page: Page, kind: Goal['kind'] = 'time'): Promise<string> {
+/**
+ * The digits a box shows, as the user reads them: '00:45:00', '04:30' for a pace, or '012.00' for
+ * a distance with `separator` '.'.
+ */
+export async function boxText(
+  page: Page,
+  kind: BoxKind = 'time',
+  separator = ':',
+): Promise<string> {
   const pairs = await page.locator(`.clock:has(#${kind}) .pair > :first-child`).allTextContents();
-  return pairs.join(':');
+  return pairs.join(separator);
 }
 
 /** The tag over a box: "Your goal" or "Calculated". */
-export async function tagText(page: Page, kind: Goal['kind']): Promise<string | null> {
+export async function tagText(page: Page, kind: BoxKind): Promise<string | null> {
   return page.locator(`#${kind}-tag`).textContent();
 }
 
@@ -124,7 +131,7 @@ export async function colour(page: Page, selector: string): Promise<string> {
 }
 
 /** What a screen reader reads as the box's description: each described element's text in order. */
-export async function description(page: Page, kind: Goal['kind']): Promise<string> {
+export async function description(page: Page, kind: BoxKind): Promise<string> {
   return page.locator(`#${kind}`).evaluate((field) =>
     field.getAttribute('aria-describedby')!.split(' ')
       .map((id) => document.getElementById(id)!.textContent)
