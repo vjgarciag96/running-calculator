@@ -1,4 +1,4 @@
-import { wireBoxes } from './boxes.ts';
+import { clockSpoken, wireBoxes } from './boxes.ts';
 import { formatDistance, solveDistance } from './distance.ts';
 import type { Goal } from './pace.ts';
 import { type Locale, STRINGS } from './strings.ts';
@@ -13,7 +13,7 @@ const result = document.querySelector('#result > :first-child')!;
 // Each box keeps what was typed in it; neither is worked out from the other.
 const digits: Record<Goal['kind'], string> = { time: '10000', pace: '500' };
 
-const boxes = wireBoxes((box, typed) => {
+const boxes = wireBoxes(['time', 'pace'], (box, typed) => {
   // The distance waits for a composition to end, so it doesn't blank while a word that will be
   // dropped is being composed.
   if (!box.composing) {
@@ -21,7 +21,7 @@ const boxes = wireBoxes((box, typed) => {
   }
   render();
   boxes.syncSelection();
-}, t.perKm);
+}, (kind, digits) => clockSpoken(kind, digits, t.perKm));
 
 render();
 

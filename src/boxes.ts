@@ -1,43 +1,53 @@
-// The hh:mm:ss and mm:ss boxes: digits fill from the right, a tap selects the value so the first
-// key replaces it, and only digits get in. Each page decides what the digits mean.
-import { formatDuration, keepDigits, MAX_DIGITS, parseDuration, parsePace } from './format.ts';
+// The boxes digits fill from the right: hh:mm:ss, mm:ss and ddd.dd. A tap selects the value so the
+// first key replaces it, and only digits get in. Each page decides what the digits mean.
+import {
+  type BoxKind,
+  formatDuration,
+  keepDigits,
+  MAX_DIGITS,
+  parseDuration,
+  parsePace,
+} from './format.ts';
 import type { Goal } from './pace.ts';
 
-export interface Box {
-  readonly kind: Goal['kind'];
+export interface Box<K extends BoxKind = BoxKind> {
+  readonly kind: K;
   readonly field: HTMLInputElement;
   /** A composition is open in this box. */
   readonly composing: boolean;
 }
 
-export interface Boxes {
-  readonly time: Box;
-  readonly pace: Box;
+export type Boxes<K extends BoxKind> = Record<K, Box<K>> & {
   /**
-   * Draws the digits in the box's pairs and spoken value, and in the field unless a composition
+   * Draws the digits in the box's groups and spoken value, and in the field unless a composition
    * is open there; the box then shows the digits being composed instead.
    */
-  show(kind: Goal['kind'], digits: string): void;
+  show(kind: K, digits: string): void;
   /** Moves each focused field's caret after its digits and draws which boxes are highlighted. */
   syncSelection(): void;
-}
+};
 
-interface Parts extends Box {
+interface Parts<K extends BoxKind> extends Box<K> {
   clock: Element;
   pairs: NodeListOf<Element>;
   value: HTMLElement;
 }
 
 /**
- * Finds #time and #pace and their pairs and spoken values, and installs every listener. `onEdit`
- * gets the box and the digits in its field.
+ * Finds the box for each of `kinds` and its digit groups and spoken value, and installs every
+ * listener. `onEdit` gets the box and the digits in its field; `spoken` gives what a screen reader
+ * hears for a box's digits.
  */
-export function wireBoxes(onEdit: (box: Box, digits: string) => void, perKm: string): Boxes {
+export function wireBoxes<K extends BoxKind>(
+  kinds: readonly K[],
+  onEdit: (box: Box<K>, digits: string) => void,
+  spoken: (kind: K, digits: string) => string,
+): Boxes<K> {
   // The box being composed in and its value when the composition started, kept until it ends.
-  let composition: { box: Box; before: string } | undefined;
+  let composition: { box: Box<K>; before: string } | undefined;
 
   // Each input's id is its kind, and the elements that describe it are named after it.
-  function parts(kind: Goal['kind']): Parts {
+  function parts(kind: K): Parts<K> {
     const field = document.getElementById(kind) as HTMLInputElement;
     const clock = field.parentElement!;
     return {
@@ -52,9 +62,12 @@ export function wireBoxes(onEdit: (box: Box, digits: string) => void, perKm: str
     };
   }
 
-  const boxes = { time: parts('time'), pace: parts('pace') };
+  const boxes = Object.fromEntries(kinds.map((kind) => [kind, parts(kind)])) as Record<
+    K,
+    Parts<K>
+  >;
 
-  for (const box of Object.values(boxes)) {
+  for (const box of Object.values<Parts<K>>(boxes)) {
     const { kind, field } = box;
     const edited = () => onEdit(box, keepDigits(field.value, kind));
     field.addEventListener('input', edited);
@@ -101,7 +114,7 @@ export function wireBoxes(onEdit: (box: Box, digits: string) => void, perKm: str
     if (composition) {
       return;
     }
-    for (const { field, clock } of Object.values(boxes)) {
+    for (const { field, clock } of Object.values<Parts<K>>(boxes)) {
       const end = field.value.length;
       const selected = end > 0 && field.selectionStart === 0 && field.selectionEnd === end;
       if (document.activeElement === field && !selected && field.selectionStart !== end) {
@@ -111,7 +124,7 @@ export function wireBoxes(onEdit: (box: Box, digits: string) => void, perKm: str
     }
   }
 
-  function show(kind: Goal['kind'], digits: string): void {
+  function show(kind: K, digits: string): void {
     const box = boxes[kind];
     const { field, pairs, value } = box;
     let shown = digits;
@@ -123,20 +136,27 @@ export function wireBoxes(onEdit: (box: Box, digits: string) => void, perKm: str
       field.value = shown;
     }
     // Two strings lined up with the box's places: the zeros the user hasn't typed, and the digits
-    // they have.
+    // they have. Every group holds 2 digits but the first, which holds what is left: ddd.dd.
     const places = MAX_DIGITS[kind];
     const untyped = '0'.repeat(places - shown.length);
     const typedDigits = shown.padStart(places);
     pairs.forEach((pair, i) => {
       const [zeros, typed] = pair.children;
-      zeros.textContent = untyped.slice(2 * i, 2 * i + 2);
-      typed.textContent = typedDigits.slice(2 * i, 2 * i + 2).trimStart();
+      const end = places - 2 * (pairs.length - 1 - i);
+      const start = i && end - 2;
+      zeros.textContent = untyped.slice(start, end);
+      typed.textContent = typedDigits.slice(start, end).trimStart();
     });
-    const seconds = (kind === 'time' ? parseDuration : parsePace)(shown);
-    value.textContent = seconds.ok
-      ? formatDuration(seconds.value) + (kind === 'pace' ? ` ${perKm}` : '')
-      : '';
+    value.textContent = spoken(kind, shown);
   }
 
   return { ...boxes, show, syncSelection };
+}
+
+/** What a screen reader hears for a time or pace box's digits: '1:15:00', '5:45 /km', or ''. */
+export function clockSpoken(kind: Goal['kind'], digits: string, perKm: string): string {
+  const seconds = (kind === 'time' ? parseDuration : parsePace)(digits);
+  return seconds.ok
+    ? formatDuration(seconds.value) + (kind === 'pace' ? ` ${perKm}` : '')
+    : '';
 }

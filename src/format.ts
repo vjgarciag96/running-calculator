@@ -5,11 +5,14 @@ export type Result<T, E> = { ok: true; value: T } | { ok: false; error: E };
 
 export type ParseError = 'empty' | 'out-of-range';
 
-/** How many digits a box holds: hh mm ss for a finish time, mm ss for a pace. */
-export const MAX_DIGITS: Record<Goal['kind'], number> = { time: 6, pace: 4 };
+/** What a box holds: a finish time or a pace, or a distance on the distance page. */
+export type BoxKind = Goal['kind'] | 'distance';
+
+/** How many digits a box holds: hh mm ss for a time, mm ss for a pace, ddd dd for a distance. */
+export const MAX_DIGITS: Record<BoxKind, number> = { time: 6, pace: 4, distance: 5 };
 
 /** What a box's field may hold: only digits, the first ones that fit. '4:30' → '430'. */
-export function keepDigits(text: string, kind: Goal['kind']): string {
+export function keepDigits(text: string, kind: BoxKind): string {
   return text.replace(/\D/g, '').slice(0, MAX_DIGITS[kind]);
 }
 

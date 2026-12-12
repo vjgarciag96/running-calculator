@@ -23,6 +23,11 @@ test('keepDigits keeps the first four digits of a pace', () => {
   assert.equal(keepDigits('12345', 'pace'), '1234');
 });
 
+test('keepDigits keeps the first five digits of a distance', () => {
+  assert.equal(keepDigits('13.045', 'distance'), '13045');
+  assert.equal(keepDigits('123456', 'distance'), '12345');
+});
+
 test('toPairs fills a finish time from the right', () => {
   assert.deepEqual(toPairs('4500', 'time'), ['00', '45', '00']);
 });
