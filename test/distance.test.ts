@@ -342,18 +342,21 @@ for (
     ['distance', 'pace'],
   ] as const
 ) {
-  const before = state(pinned, calculated, { time: '10000', pace: '500', distance: '1200' });
   for (
-    const [action, after] of [
-      ['pin time', pin(before, 'time')],
-      ['pin pace', pin(before, 'pace')],
-      ['pin distance', pin(before, 'distance')],
-      ['type in time', edit(before, 'time', '1')],
-      ['type in pace', edit(before, 'pace', '1')],
-      ['type in distance', edit(before, 'distance', '1')],
+    const [action, act] of [
+      ['pin time', (before: DistanceInputs) => pin(before, 'time')],
+      ['pin pace', (before: DistanceInputs) => pin(before, 'pace')],
+      ['pin distance', (before: DistanceInputs) => pin(before, 'distance')],
+      ['type in time', (before: DistanceInputs) => edit(before, 'time', '1')],
+      ['type in pace', (before: DistanceInputs) => edit(before, 'pace', '1')],
+      ['type in distance', (before: DistanceInputs) => edit(before, 'distance', '1')],
     ] as const
   ) {
     test(`${action} with ${pinned} pinned and ${calculated} Calculated keeps the pinned box an input`, () => {
+      const before = state(pinned, calculated, { time: '10000', pace: '500', distance: '1200' });
+
+      const after = act(before);
+
       assert.notEqual(after.pinned, after.calculated);
     });
   }
