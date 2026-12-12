@@ -29,7 +29,7 @@ export type Boxes<K extends BoxKind> = Record<K, Box<K>> & {
 
 interface Parts<K extends BoxKind> extends Box<K> {
   clock: Element;
-  pairs: NodeListOf<Element>;
+  groups: NodeListOf<Element>;
   value: HTMLElement;
 }
 
@@ -57,7 +57,7 @@ export function wireBoxes<K extends BoxKind>(
         return composition?.box === this;
       },
       clock,
-      pairs: clock.querySelectorAll('.pair > :first-child'),
+      groups: clock.querySelectorAll('.pair > :first-child'),
       value: document.getElementById(`${kind}-value`)!,
     };
   }
@@ -126,7 +126,7 @@ export function wireBoxes<K extends BoxKind>(
 
   function show(kind: K, digits: string): void {
     const box = boxes[kind];
-    const { field, pairs, value } = box;
+    const { field, groups, value } = box;
     let shown = digits;
     if (box.composing) {
       // Rewriting the field ends a composition without a compositionend, so it waits for that,
@@ -140,13 +140,14 @@ export function wireBoxes<K extends BoxKind>(
     const places = MAX_DIGITS[kind];
     const untyped = '0'.repeat(places - shown.length);
     const typedDigits = shown.padStart(places);
-    pairs.forEach((pair, i) => {
-      const [zeros, typed] = pair.children;
-      const end = places - 2 * (pairs.length - 1 - i);
-      const start = i && end - 2;
+    let start = 0;
+    let end = places - 2 * (groups.length - 1);
+    for (const { children: [zeros, typed] } of groups) {
       zeros.textContent = untyped.slice(start, end);
       typed.textContent = typedDigits.slice(start, end).trimStart();
-    });
+      start = end;
+      end += 2;
+    }
     value.textContent = spoken(kind, shown);
   }
 
