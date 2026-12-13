@@ -1,4 +1,4 @@
-import { wireBoxes } from './boxes.ts';
+import { syncSelection, wireBoxes } from './boxes.ts';
 import { formatDistance, solveDistance } from './distance.ts';
 import type { Goal } from './pace.ts';
 import { type Locale, STRINGS } from './strings.ts';
@@ -20,7 +20,7 @@ const boxes = wireBoxes((box, typed) => {
     digits[box.kind] = typed;
   }
   render();
-  boxes.syncSelection();
+  syncSelection();
 }, t.perKm);
 
 render();
@@ -28,7 +28,7 @@ render();
 function render(): void {
   const solved = solveDistance(digits);
   for (const kind of ['time', 'pace'] as const) {
-    boxes.show(kind, digits[kind]);
+    boxes[kind].show(digits[kind]);
     boxes[kind].field.setAttribute(
       'aria-invalid',
       String(!solved.ok && solved.error[kind] === 'out-of-range'),

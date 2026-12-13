@@ -11,20 +11,11 @@ export interface Box {
 }
 
 export interface WiredBox extends Box {
-  /** As Boxes.show, for this box. */
-  show(digits: string): void;
-}
-
-export interface Boxes {
-  readonly time: Box;
-  readonly pace: Box;
   /**
    * Draws the digits in the box's pairs and spoken value, and in the field unless a composition
    * is open there; the box then shows the digits being composed instead.
    */
-  show(kind: Goal['kind'], digits: string): void;
-  /** Moves each focused field's caret after its digits and draws which boxes are highlighted. */
-  syncSelection(): void;
+  show(digits: string): void;
 }
 
 // Every box on the page, so one selectionchange listener and one composition cover them all.
@@ -149,16 +140,18 @@ export function syncSelection(): void {
  * Finds #time and #pace and their spoken values, #time-value and #pace-value, and wires both.
  * `onEdit` gets the box and the digits in its field.
  */
-export function wireBoxes(onEdit: (box: Box, digits: string) => void, perKm: string): Boxes {
+export function wireBoxes(
+  onEdit: (box: Box, digits: string) => void,
+  perKm: string,
+): Record<Goal['kind'], WiredBox> {
   // Each input's id is its kind, and the elements that describe it are named after it.
   const parts = (kind: Goal['kind']) => ({
     kind,
     field: document.getElementById(kind) as HTMLInputElement,
     value: document.getElementById(`${kind}-value`)!,
   });
-  const boxes = {
+  return {
     time: wireBox(parts('time'), onEdit, perKm),
     pace: wireBox(parts('pace'), onEdit, perKm),
   };
-  return { ...boxes, show: (kind, digits) => boxes[kind].show(digits), syncSelection };
 }
