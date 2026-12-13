@@ -1,9 +1,8 @@
-// Every user-visible string, by locale. `en` defines the keys, so tsc rejects a locale that
-// misses one. page.html refers to keys with data-t, and the build fills them in per locale.
+// Every user-visible string by locale, except each page's own title, heading and description: only
+// the build needs those, so they are in scripts/copy.ts and don't ship. `en` defines the keys, so
+// tsc rejects a locale that misses one. The templates refer to keys with data-t, and the build
+// fills them in per locale.
 const en = {
-  title: 'Running calculator',
-  heading: 'Running calculator: pace, finish time and 1 km splits',
-  description: 'Pace, finish time and 1 km splits for a 5K, 10K, half marathon or marathon.',
   calculator: 'Calculator',
   pace: 'Pace',
   distance: 'Distance',
@@ -25,9 +24,6 @@ const en = {
   km: 'km',
   split: 'Split',
   total: 'Total',
-  distanceTitle: 'Distance calculator',
-  distanceHeading: 'Distance calculator: how far you run in a time at a pace',
-  distanceDescription: 'How many kilometres you cover in the time you have at your pace.',
   availableField: 'Time available',
   // A no-break space, so "m." never wraps onto a line of its own.
   roundedDown: 'Even pace. Rounded down to the nearest 10\u00a0m.',
@@ -36,9 +32,6 @@ const en = {
 export type Messages = Record<keyof typeof en, string>;
 
 const es: Messages = {
-  title: 'Calculadora de ritmo',
-  heading: 'Calculadora de ritmo: tiempo final y parciales de 1 km',
-  description: 'Ritmo, tiempo final y parciales de 1 km para 5K, 10K, media maratón o maratón.',
   calculator: 'Calculadora',
   pace: 'Ritmo',
   distance: 'Distancia',
@@ -61,9 +54,6 @@ const es: Messages = {
   km: 'km',
   split: 'Parcial',
   total: 'Total',
-  distanceTitle: 'Calculadora de distancia',
-  distanceHeading: 'Calculadora de distancia: cuánto recorres en un tiempo a un ritmo',
-  distanceDescription: 'Cuántos kilómetros recorres en el tiempo que tienes a tu ritmo.',
   availableField: 'Tiempo disponible',
   roundedDown: 'Ritmo constante. Redondeado a la baja a los 10\u00a0m más cercanos.',
 };

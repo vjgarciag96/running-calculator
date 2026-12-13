@@ -5,7 +5,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { page, robots, rootPage, sitemap, toolTemplate } from '../scripts/pages.ts';
-import { STRINGS } from '../src/strings.ts';
 
 // The templates the build uses, so a test fails when the build pairs a tool with the wrong one.
 const template = toolTemplate('pace');
@@ -15,7 +14,11 @@ test('page puts the locale, title and description in the head', () => {
   const html = page(template, 'es');
   assert.match(html, /<html lang="es">/);
   assert.match(html, /<title>Calculadora de ritmo<\/title>/);
-  assert.ok(html.includes(`<meta name="description" content="${STRINGS.es.description}">`));
+  assert.ok(
+    html.includes(
+      '<meta name="description" content="Ritmo, tiempo final y parciales de 1 km para 5K, 10K, media maratón o maratón.">',
+    ),
+  );
 });
 
 test('page fills every data-t with the locale text', () => {

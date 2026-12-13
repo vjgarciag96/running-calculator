@@ -1,7 +1,14 @@
-// The text of each distance page, by locale. Only the build reads it, so none of it ships to the
-// browser: the tab title stays the page's after a switch.
+// The text of each tool's page and each distance page, by locale. Only the build reads it, so none
+// of it ships to the browser: the tab title stays the page's after a switch.
 import type { PresetId } from '../src/pace.ts';
 import type { Locale } from '../src/strings.ts';
+import type { Tool } from './pages.ts';
+
+interface ToolCopy {
+  title: string;
+  heading: string;
+  description: string;
+}
 
 interface DistanceCopy {
   /** The page's folder under its locale: 'media-maraton'. */
@@ -11,11 +18,24 @@ interface DistanceCopy {
 }
 
 export const COPY: Record<Locale, {
-  /** Follows the title in the page's heading. */
+  tools: Record<Tool, ToolCopy>;
+  /** Follows a distance's title in its page's heading. */
   headingSuffix: string;
   distances: Record<PresetId, DistanceCopy>;
 }> = {
   en: {
+    tools: {
+      pace: {
+        title: 'Running calculator',
+        heading: 'Running calculator: pace, finish time and 1 km splits',
+        description: 'Pace, finish time and 1 km splits for a 5K, 10K, half marathon or marathon.',
+      },
+      distance: {
+        title: 'Distance calculator',
+        heading: 'Distance calculator: how far you run in a time at a pace',
+        description: 'How many kilometres you cover in the time you have at your pace.',
+      },
+    },
     headingSuffix: 'finish time and 1 km splits',
     distances: {
       '5k': {
@@ -45,6 +65,19 @@ export const COPY: Record<Locale, {
     },
   },
   es: {
+    tools: {
+      pace: {
+        title: 'Calculadora de ritmo',
+        heading: 'Calculadora de ritmo: tiempo final y parciales de 1 km',
+        description:
+          'Ritmo, tiempo final y parciales de 1 km para 5K, 10K, media maratón o maratón.',
+      },
+      distance: {
+        title: 'Calculadora de distancia',
+        heading: 'Calculadora de distancia: cuánto recorres en un tiempo a un ritmo',
+        description: 'Cuántos kilómetros recorres en el tiempo que tienes a tu ritmo.',
+      },
+    },
     headingSuffix: 'tiempo final y parciales de 1 km',
     distances: {
       '5k': {

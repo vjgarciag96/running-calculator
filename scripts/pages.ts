@@ -5,7 +5,7 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { solve } from '../src/inputs.ts';
 import { DISTANCES, type PresetId } from '../src/pace.ts';
-import { type Locale, type Messages, STRINGS } from '../src/strings.ts';
+import { type Locale, STRINGS } from '../src/strings.ts';
 import { COPY } from './copy.ts';
 
 const LOCALES = Object.keys(STRINGS) as Locale[];
@@ -23,18 +23,11 @@ const HUB_PRESET: PresetId = '10k';
 
 export type Tool = 'pace' | 'distance';
 
-// Each tool's template, its page in each language, which templates link to as href="{tool}", and
-// the string for its description meta. The pace tool's page is its language's hub.
-const TOOLS: Record<
-  Tool,
-  { file: string; paths: Record<Locale, string>; description: keyof Messages }
-> = {
-  pace: { file: 'page.html', paths: { en: 'en/', es: 'es/' }, description: 'description' },
-  distance: {
-    file: 'distance.html',
-    paths: { en: 'en/distance/', es: 'es/distancia/' },
-    description: 'distanceDescription',
-  },
+// Each tool's template and its page in each language, which templates link to as href="{tool}".
+// The pace tool's page is its language's hub.
+const TOOLS: Record<Tool, { file: string; paths: Record<Locale, string> }> = {
+  pace: { file: 'page.html', paths: { en: 'en/', es: 'es/' } },
+  distance: { file: 'distance.html', paths: { en: 'en/distance/', es: 'es/distancia/' } },
 };
 
 /** A page the build writes in each language: a tool's, or the pace tool's for one distance. */
@@ -75,13 +68,13 @@ export function page(
   return fillText(html, text);
 }
 
-/** The strings for every data-t: the locale's, with a distance page's own title and heading. */
+/** The strings for every data-t: the locale's, with the page's own title, heading and description. */
 function localeText(locale: Locale, { tool, preset }: PageId): Record<string, string> {
   const copy = COPY[locale];
   const distance = preset && copy.distances[preset];
   return {
     ...STRINGS[locale],
-    description: STRINGS[locale][TOOLS[tool].description],
+    ...copy.tools[tool],
     ...(distance && {
       title: distance.title,
       heading: `${distance.title}: ${copy.headingSuffix}`,
@@ -180,7 +173,7 @@ export function rootPage(origin?: string): string {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${STRINGS.en.title}</title>
+  <title>${COPY.en.tools.pace.title}</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <script type="module" src="redirect.js"></script>
 ${alternates(origin, '', { tool: 'pace' })}</head>
