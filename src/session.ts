@@ -19,14 +19,15 @@ export const DEFAULT_SESSION: readonly SegmentInput[] = [
 ];
 
 /**
- * What the km field may hold, in the locale's separator: digits and the first '.' or ',', at most
- * 3 integer digits and 2 decimals, the first ones that fit. Everything else is dropped. Never pads.
- * '3.456' → '3.45', '1234' → '123', 'a2b1.1.' → '21.1'; '21.1' → '21,1' in Spanish.
+ * What the km field shows for `text`, in the locale's separator, or undefined when it may not
+ * hold it: up to 3 integer digits, then optionally a '.' or ',' and up to 2 decimals. Never pads.
+ * '21,1' → '21.1' in English and '21.1' → '21,1' in Spanish; '1234', '3.456', '1,234.5' and
+ * '1e3' → undefined.
  */
-export function cleanKm(text: string, locale: Locale): string {
-  const [whole, ...decimals] = text.replace(/[^\d.,]/g, '').split(/[.,]/);
-  return whole.slice(0, 3)
-    + (decimals.length ? (locale === 'es' ? ',' : '.') + decimals.join('').slice(0, 2) : '');
+export function cleanKm(text: string, locale: Locale): string | undefined {
+  return /^\d{0,3}([.,]\d{0,2})?$/.test(text)
+    ? text.replace(/[.,]/, (0.5).toLocaleString(locale)[1])
+    : undefined;
 }
 
 /** Cleaned text → hundredths of a km (> 0): '21,1' → 2110, '.5' → 50; '', '0', ',' → empty. */

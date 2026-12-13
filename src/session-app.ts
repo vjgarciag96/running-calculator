@@ -71,12 +71,33 @@ function addRow(input: SegmentInput): void {
     remove: item.querySelector('button')!,
   };
 
+  // The selection before an edit, to put back if the edit is refused.
+  let selection: [number, number] = [0, 0];
+  const keep = () => {
+    selection = [km.selectionStart!, km.selectionEnd!];
+  };
   const edited = () => {
-    // Setting the same text leaves the caret alone; other text puts it at the end.
-    km.value = input.km = cleanKm(km.value, locale);
+    const text = cleanKm(km.value, locale);
+    // Rewriting the field puts the caret at its end, so it goes back where the user is typing:
+    // where it is now when only the separator changes, or where it was before a refused edit.
+    if (text !== km.value) {
+      if (text !== undefined) {
+        keep();
+      }
+      km.value = text ?? input.km;
+      km.setSelectionRange(...selection);
+    }
+    input.km = km.value;
     render();
   };
-  // Composed text is cleaned once it is committed, since rewriting the field would end it.
+  km.addEventListener('beforeinput', (event) => {
+    // Once a composition has started, the selection holds the text being composed.
+    if (!event.isComposing) {
+      keep();
+    }
+  });
+  km.addEventListener('compositionstart', keep);
+  // Composed text is checked once it is committed, since rewriting the field would end it.
   km.addEventListener('input', (event) => {
     if (!(event as InputEvent).isComposing) {
       edited();

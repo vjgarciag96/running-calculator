@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { cleanKm, DEFAULT_SESSION, parseKm, solveSession } from '../src/session.ts';
 
-test('cleanKm keeps a comma typed on the English page as a point', () => {
+test('cleanKm shows a comma typed on the English page as a point', () => {
   assert.equal(cleanKm('3,5', 'en'), '3.5');
 });
 
-test('cleanKm keeps a point typed on the Spanish page as a comma', () => {
+test('cleanKm shows a point typed on the Spanish page as a comma', () => {
   assert.equal(cleanKm('3.5', 'es'), '3,5');
 });
 
@@ -14,28 +14,48 @@ test('cleanKm keeps the separator the locale uses', () => {
   assert.equal(cleanKm('3,5', 'es'), '3,5');
 });
 
-test('cleanKm drops a 3rd decimal: 3.456 → 3.45', () => {
-  assert.equal(cleanKm('3.456', 'en'), '3.45');
+test('cleanKm keeps 3 integer digits and 2 decimals: 999.99', () => {
+  assert.equal(cleanKm('999.99', 'en'), '999.99');
 });
 
-test('cleanKm drops a 4th integer digit: 1234 → 123', () => {
-  assert.equal(cleanKm('1234', 'en'), '123');
+test('cleanKm refuses a 3rd decimal: 3.456', () => {
+  assert.equal(cleanKm('3.456', 'en'), undefined);
 });
 
-test('cleanKm keeps the first 3 integer digits when a 4th is typed in the middle: 1293 → 129', () => {
-  assert.equal(cleanKm('1293', 'en'), '129');
+test('cleanKm refuses a 4th integer digit: 1234', () => {
+  assert.equal(cleanKm('1234', 'en'), undefined);
 });
 
-test('cleanKm drops letters', () => {
-  assert.equal(cleanKm('a2b1.1', 'en'), '21.1');
+test('cleanKm refuses a 4th integer digit typed in the middle: 9 after the 1 of 123,45', () => {
+  assert.equal(cleanKm('1923,45', 'es'), undefined);
 });
 
-test('cleanKm drops a second separator', () => {
-  assert.equal(cleanKm('21.1.', 'en'), '21.1');
+test('cleanKm refuses 12,45 with its comma deleted: 1245', () => {
+  assert.equal(cleanKm('1245', 'es'), undefined);
 });
 
-test('cleanKm drops a second separator of the other kind', () => {
-  assert.equal(cleanKm('2,1.5', 'es'), '2,15');
+test('cleanKm refuses a pasted 1234.5', () => {
+  assert.equal(cleanKm('1234.5', 'es'), undefined);
+});
+
+test('cleanKm refuses a pasted 1,234.5 with a thousands separator', () => {
+  assert.equal(cleanKm('1,234.5', 'es'), undefined);
+});
+
+test('cleanKm refuses a pasted 1e3', () => {
+  assert.equal(cleanKm('1e3', 'en'), undefined);
+});
+
+test('cleanKm refuses a letter', () => {
+  assert.equal(cleanKm('2a', 'en'), undefined);
+});
+
+test('cleanKm refuses a second separator', () => {
+  assert.equal(cleanKm('21.1.', 'en'), undefined);
+});
+
+test('cleanKm refuses a second separator of the other kind', () => {
+  assert.equal(cleanKm('2,1.5', 'es'), undefined);
 });
 
 test('cleanKm keeps a leading separator: ,5', () => {

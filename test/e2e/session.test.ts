@@ -271,6 +271,35 @@ for (const type of [chromium, webkit]) {
       assert.equal(await km(page, 1).inputValue(), '21.1');
     });
 
+    test('a digit typed in the middle of 123.45 is refused, and the caret stays where it was', async () => {
+      await typeKm(km(page, 1), '123.45');
+      await km(page, 1).evaluate((field: HTMLInputElement) => field.setSelectionRange(1, 1));
+
+      await page.keyboard.type('9');
+
+      const shown = {
+        field: await km(page, 1).inputValue(),
+        caret: await km(page, 1).evaluate((field: HTMLInputElement) => field.selectionStart),
+      };
+      assert.deepEqual(shown, { field: '123.45', caret: 1 });
+    });
+
+    test('a point typed in the middle of 215 on the Spanish page shows as 21,5 with the caret after it', async () => {
+      const spanish = await openPage(browser!, site, 'es/distancia/');
+      const field = spanish.getByRole('textbox', { name: 'Tramo 1 Distancia (km)', exact: true });
+      await typeKm(field, '215');
+      await field.press('ArrowLeft');
+
+      await spanish.keyboard.type('.');
+
+      const shown = {
+        field: await field.inputValue(),
+        caret: await field.evaluate((field: HTMLInputElement) => field.selectionStart),
+      };
+      await spanish.context().close();
+      assert.deepEqual(shown, { field: '21,5', caret: 3 });
+    });
+
     test('clearing a distance blanks its time and both totals, with no message', async () => {
       await km(page, 2).fill('');
 
@@ -574,7 +603,7 @@ for (const type of [chromium, webkit]) {
       assert.deepEqual(await rowTimes(page), ['15:00', '13:30', '57:30']);
     });
 
-    test('a distance being composed is cleaned only once committed', {
+    test('a distance being composed is checked only once committed', {
       skip: type !== chromium && 'Playwright cannot compose text in this browser',
     }, async () => {
       await km(page, 1).fill('');
@@ -584,14 +613,22 @@ for (const type of [chromium, webkit]) {
       assert.equal(await km(page, 1).inputValue(), '12');
     });
 
-    test('a committed composition with a letter in a distance is cleaned', {
+    test('a distance refuses a committed composition with a letter, keeping its caret', {
       skip: type !== chromium && 'Playwright cannot compose text in this browser',
     }, async () => {
-      await km(page, 1).fill('');
+      await km(page, 1).fill('35');
+      await km(page, 1).evaluate((field: HTMLInputElement) => field.setSelectionRange(1, 1));
 
       await compose(page, ['1', '1k'], '1k');
 
-      assert.equal(await km(page, 1).inputValue(), '1');
+      const shown = {
+        field: await km(page, 1).inputValue(),
+        selection: await km(page, 1).evaluate((field: HTMLInputElement) => [
+          field.selectionStart,
+          field.selectionEnd,
+        ]),
+      };
+      assert.deepEqual(shown, { field: '35', selection: [1, 1] });
     });
 
     test('removing a row while composing in its pace box leaves the other boxes working', {
