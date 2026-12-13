@@ -398,6 +398,14 @@ for (const type of [chromium, webkit]) {
       assert.equal(await focused(page), await km(page, 4).getAttribute('id'));
     });
 
+    test("the first key typed after Add segment replaces the new row's 1 km", async () => {
+      await addButton(page).click();
+
+      await page.keyboard.type('5');
+
+      assert.equal(await km(page, 4).inputValue(), '5');
+    });
+
     test('Add segment copies a last pace of 5:75 as it is', async () => {
       await typePace(page, pace(page, 3), '575');
 

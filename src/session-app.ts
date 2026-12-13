@@ -40,7 +40,8 @@ add.addEventListener('click', () => {
   // The quickest way to add a cool-down or another rep.
   addRow({ km: '1', pace: rows.at(-1)!.input.pace });
   render();
-  rows.at(-1)!.km.focus();
+  // Selected, so the first key replaces the 1, as in the pace boxes.
+  rows.at(-1)!.km.select();
 });
 
 function addRow(input: SegmentInput): void {
