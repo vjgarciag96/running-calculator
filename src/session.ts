@@ -24,21 +24,9 @@ export const DEFAULT_SESSION: readonly SegmentInput[] = [
  * '3.456' → '3.45', '1234' → '123', 'a2b1.1.' → '21.1'; '21.1' → '21,1' in Spanish.
  */
 export function cleanKm(text: string, locale: Locale): string {
-  let whole = '';
-  let separator = '';
-  let decimals = '';
-  for (const char of text) {
-    if (/\d/.test(char)) {
-      if (!separator && whole.length < 3) {
-        whole += char;
-      } else if (separator && decimals.length < 2) {
-        decimals += char;
-      }
-    } else if (/[.,]/.test(char)) {
-      separator = locale === 'es' ? ',' : '.';
-    }
-  }
-  return whole + separator + decimals;
+  const [whole, ...decimals] = text.replace(/[^\d.,]/g, '').split(/[.,]/);
+  return whole.slice(0, 3)
+    + (decimals.length ? (locale === 'es' ? ',' : '.') + decimals.join('').slice(0, 2) : '');
 }
 
 /** Cleaned text → hundredths of a km (> 0): '21,1' → 2110, '.5' → 50; '', '0', ',' → empty. */

@@ -63,25 +63,26 @@ export async function openPage(browser: Browser, site: Site, path = 'en/'): Prom
 
 /**
  * Resolves once the box shows as highlighted, or with `false` once it shows as not, and throws if
- * it never does. Browsers report selection changes a moment late.
+ * it never does. Browsers report selection changes a moment late. `box` is the field's id: 'time',
+ * 'pace', or a session row's, such as 's2-pace'.
  */
 export async function boxHighlighted(
   page: Page,
   highlighted: boolean,
-  kind: Goal['kind'],
+  box: string,
 ): Promise<void> {
   await page.waitForFunction(
-    ([highlighted, kind]) => {
+    ([highlighted, box]) => {
       const digits = [
-        ...document.querySelectorAll(`.clock:has(#${kind}) .pair > :first-child > :last-child`),
+        ...document.querySelectorAll(`.clock:has(#${box}) .pair > :first-child > :last-child`),
       ];
       return (getComputedStyle(digits.at(-1)!).backgroundColor !== 'rgba(0, 0, 0, 0)')
         === highlighted;
     },
-    [highlighted, kind] as const,
+    [highlighted, box] as const,
     { timeout: 2000 },
   ).catch(() => {
-    throw new Error(`${kind} box ${highlighted ? 'never highlighted' : 'still highlighted'}`);
+    throw new Error(`${box} box ${highlighted ? 'never highlighted' : 'still highlighted'}`);
   });
 }
 
@@ -107,9 +108,12 @@ export async function compose(page: Page, updates: string[], commit?: string): P
     : cdp.send('Input.imeSetComposition', { text: '', selectionStart: 0, selectionEnd: 0 }));
 }
 
-/** The digits a box shows, as the user reads them: '00:45:00', or '04:30' for a pace. */
-export async function boxText(page: Page, kind: Goal['kind'] = 'time'): Promise<string> {
-  const pairs = await page.locator(`.clock:has(#${kind}) .pair > :first-child`).allTextContents();
+/**
+ * The digits a box shows, as the user reads them: '00:45:00', or '04:30' for a pace. `box` is the
+ * field's id, as for boxHighlighted.
+ */
+export async function boxText(page: Page, box: string = 'time'): Promise<string> {
+  const pairs = await page.locator(`.clock:has(#${box}) .pair > :first-child`).allTextContents();
   return pairs.join(':');
 }
 
@@ -123,9 +127,12 @@ export async function colour(page: Page, selector: string): Promise<string> {
   return page.locator(selector).last().evaluate((element) => getComputedStyle(element).color);
 }
 
-/** What a screen reader reads as the box's description: each described element's text in order. */
-export async function description(page: Page, kind: Goal['kind']): Promise<string> {
-  return page.locator(`#${kind}`).evaluate((field) =>
+/**
+ * What a screen reader reads as the box's description: each described element's text in order.
+ * `box` is the field's id, as for boxHighlighted.
+ */
+export async function description(page: Page, box: string): Promise<string> {
+  return page.locator(`#${box}`).evaluate((field) =>
     field.getAttribute('aria-describedby')!.split(' ')
       .map((id) => document.getElementById(id)!.textContent)
       .filter(Boolean)

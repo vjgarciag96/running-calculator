@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title data-t="title">Distance calculator</title>
+  <title data-t="title">Distance and session calculator</title>
   <meta name="description" content="">
   <meta name="color-scheme" content="light dark">
   <link rel="icon" href="../../icon.svg" type="image/svg+xml">
@@ -12,6 +12,8 @@
   <link rel="modulepreload" href="../../boxes.js">
   <link rel="modulepreload" href="../../distance.js">
   <link rel="modulepreload" href="../../format.js">
+  <script type="module" src="../../session-app.js"></script>
+  <link rel="modulepreload" href="../../session.js">
   <link rel="modulepreload" href="../../strings.js">
 </head>
 <body>
@@ -20,7 +22,7 @@
     <nav><a href="{pace}" data-t="pace">Pace</a><a href="./" aria-current="page" data-t="distance">Distance</a></nav>
   </header>
   <main class="single">
-    <h1 class="sr" data-t="heading">Distance calculator: how far you run in a time at a pace</h1>
+    <h1 class="sr" data-t="heading">Distance calculator: how far you run in a time at a pace, and how long a session takes</h1>
     <section class="card" aria-labelledby="calculator">
       <h2 id="calculator" class="sr" data-t="calculator">Calculator</h2>
       <div class="boxes">
@@ -58,6 +60,40 @@
         </div>
       </div>
     </section>
+    <section class="card" aria-labelledby="session">
+      <div class="boxes">
+        <h2 id="session" data-t="session">Session</h2>
+        <span id="col-km" class="sr"><span data-t="distance">Distance</span> (<span data-t="km">km</span>)</span>
+        <span id="col-pace" class="sr" data-t="paceField">Pace per km</span>
+        <span id="col-time" class="sr" data-t="time">Time</span>
+        <ol id="segments"></ol>
+        <button id="add" type="button" data-t="addSegment">Add segment</button>
+        <p id="session-message"></p>
+        <div class="result">
+          <label for="session-time" data-t="total">Total</label>
+          <div><output id="session-time">–</output> <output id="session-km"><span>–</span> <span data-t="km">km</span></output></div>
+          <p data-t="sessionHelp">Estimate at an even pace in each segment.</p>
+        </div>
+      </div>
+    </section>
+    <template id="segment">
+      <li>
+        <span id="{id}-name" class="name"></span>
+        <div class="km"><input id="{id}-km" inputmode="decimal" enterkeyhint="done" autocomplete="off" aria-labelledby="{id}-name col-km"><span data-t="km">km</span></div>
+        <div class="clock">
+          <div class="pairs" aria-hidden="true">
+            <span class="pair"><span><span class="zeros"></span><span></span></span><small>mm</small></span><span class="colon">:</span>
+            <span class="pair"><span><span class="zeros"></span><span></span></span><small>ss</small></span>
+            <span class="caret"></span>
+            <span class="unit" data-t="perKm">/km</span>
+          </div>
+          <input id="{id}-pace" inputmode="numeric" enterkeyhint="done" autocomplete="off" aria-labelledby="{id}-name col-pace" aria-describedby="{id}-pace-value session-message">
+        </div>
+        <span id="{id}-pace-value" class="sr"></span>
+        <output aria-labelledby="{id}-name col-time"></output>
+        <button type="button">×</button>
+      </li>
+    </template>
   </main>
 </body>
 </html>

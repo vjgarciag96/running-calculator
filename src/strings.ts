@@ -27,6 +27,13 @@ const en = {
   availableField: 'Time available',
   // A no-break space, so "m." never wraps onto a line of its own.
   roundedDown: 'Even pace. Rounded down to the nearest 10\u00a0m.',
+  session: 'Session',
+  time: 'Time',
+  // {n} is the segment's number, counting from 1.
+  segment: 'Segment {n}',
+  addSegment: 'Add segment',
+  removeSegment: 'Remove segment {n}',
+  sessionHelp: 'Estimate at an even pace in each segment.',
 };
 
 export type Messages = Record<keyof typeof en, string>;
@@ -56,6 +63,12 @@ const es: Messages = {
   total: 'Total',
   availableField: 'Tiempo disponible',
   roundedDown: 'Ritmo constante. Redondeado a la baja a los 10\u00a0m más cercanos.',
+  session: 'Sesión',
+  time: 'Tiempo',
+  segment: 'Tramo {n}',
+  addSegment: 'Añadir tramo',
+  removeSegment: 'Quitar tramo {n}',
+  sessionHelp: 'Estimación a ritmo constante en cada tramo.',
 };
 
 export const STRINGS = { en, es } satisfies Record<string, Messages>;

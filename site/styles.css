@@ -303,17 +303,19 @@ input:focus-visible {
   outline: 2px solid transparent;
 }
 
-#message {
+#message,
+#session-message {
   margin: 0;
   color: var(--accent);
   font-size: 13px;
 }
 
-#message:empty {
+#message:empty,
+#session-message:empty {
   display: none;
 }
 
-/* The distance page has one card, kept to a readable width. */
+/* The distance page's cards, kept to a readable width. */
 main.single {
   grid-template-columns: minmax(0, 560px);
 }
@@ -346,6 +348,86 @@ output span + span {
   margin: 0;
   color: var(--muted);
   font-size: 13px;
+}
+
+#session-km {
+  font-size: 17px;
+}
+
+#segments {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The name and remove button (last, for the keyboard) on a line, then the distance, pace and
+   time, which wrap on narrow screens. */
+#segments li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.name {
+  order: -1;
+  width: calc(100% - 52px);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+button {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+}
+
+button:disabled {
+  opacity: 0.4;
+}
+
+#segments button {
+  order: -1;
+  border: 0;
+  color: var(--muted);
+  font-size: 22px;
+}
+
+.km {
+  color: var(--muted);
+}
+
+.km input {
+  width: calc(6ch + 22px);
+  height: 55px;
+  margin-right: 4px;
+  padding: 0 10px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: none;
+  color: var(--ink);
+  font: 500 20px ui-monospace, monospace;
+}
+
+#segments .clock {
+  margin: 0;
+}
+
+#segments .pairs {
+  padding: 8px 10px 6px;
+  font-size: 20px;
+}
+
+#segments output {
+  margin-left: auto;
+  font-size: 17px;
 }
 
 dl {

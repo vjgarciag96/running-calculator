@@ -51,9 +51,8 @@ export function wireBox(
     },
     show,
   };
-  if (wired.size === 0) {
-    document.addEventListener('selectionchange', syncSelection);
-  }
+  // Adding the same listener again adds nothing, so there is one for the page.
+  document.addEventListener('selectionchange', syncSelection);
   wired.add(box);
 
   const edited = () => onEdit(box, keepDigits(field.value, kind));
@@ -128,11 +127,9 @@ export function wireBox(
 export function syncSelection(): void {
   // A composition keeps its text selected until it ends; moving that selection makes the
   // browser add each update again instead of replacing it.
-  if (composition?.box.field.isConnected) {
+  if (composition) {
     return;
   }
-  // A box removed mid-composition never ends it.
-  composition = undefined;
   for (const box of wired) {
     const { field } = box;
     if (!field.isConnected) {

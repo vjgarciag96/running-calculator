@@ -13,6 +13,9 @@ A second tool, the distance calculator, tells you how far you get in the time yo
 your pace: 1:15:00 at 5:45 /km reaches 13.04 km. It rounds down to the nearest 10 m, so
 you can always reach the distance it shows.
 
+On the same page, the session planner adds up a session of segments at different paces:
+3 km at 4:15, 3 km at 4:30, then 10 km at 5:45 takes 1:23:45 over 16.00 km.
+
 ## Run locally
 
 You’ll need Node.js 22.18 or newer and Python 3 for the local server.

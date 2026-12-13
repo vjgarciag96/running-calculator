@@ -31,9 +31,11 @@ export const COPY: Record<Locale, {
         description: 'Pace, finish time and 1 km splits for a 5K, 10K, half marathon or marathon.',
       },
       distance: {
-        title: 'Distance calculator',
-        heading: 'Distance calculator: how far you run in a time at a pace',
-        description: 'How many kilometres you cover in the time you have at your pace.',
+        title: 'Distance and session calculator',
+        heading:
+          'Distance calculator: how far you run in a time at a pace, and how long a session takes',
+        description:
+          'How far you get in the time you have at your pace, and how long a session of segments at different paces takes.',
       },
     },
     headingSuffix: 'finish time and 1 km splits',
@@ -73,9 +75,11 @@ export const COPY: Record<Locale, {
           'Ritmo, tiempo final y parciales de 1 km para 5K, 10K, media maratón o maratón.',
       },
       distance: {
-        title: 'Calculadora de distancia',
-        heading: 'Calculadora de distancia: cuánto recorres en un tiempo a un ritmo',
-        description: 'Cuántos kilómetros recorres en el tiempo que tienes a tu ritmo.',
+        title: 'Calculadora de distancia y sesiones',
+        heading:
+          'Calculadora de distancia: cuánto recorres en un tiempo a un ritmo y cuánto dura una sesión',
+        description:
+          'Cuánto recorres en el tiempo que tienes a tu ritmo, y cuánto dura una sesión con tramos a distintos ritmos.',
       },
     },
     headingSuffix: 'tiempo final y parciales de 1 km',
