@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import {
   distanceFor,
   type DistanceInputs,
+  distanceSpoken,
   edit,
   formatDistance,
   INITIAL,
@@ -380,4 +381,12 @@ test('parseDistance reports no digits as empty', () => {
 
 test('parseDistance reports zero as empty', () => {
   assert.deepEqual(parseDistance('000'), { ok: false, error: 'empty' });
+});
+
+test("distanceSpoken reads a distance box in km, with the locale's separator", () => {
+  assert.equal(distanceSpoken('1304', 'es', 'km'), '13,04 km');
+});
+
+test('distanceSpoken reads an empty distance box as nothing', () => {
+  assert.equal(distanceSpoken('000', 'en', 'km'), '');
 });

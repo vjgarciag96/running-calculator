@@ -1,7 +1,14 @@
-// The text of each distance page and of the distance tool, by locale. Only the build reads it, so
-// none of it ships to the browser: the tab title stays the page's after a switch.
+// The text only the build fills in, by locale: the labels the pages share, each tool's page's and
+// each distance page's own text, and the distance tool's own labels. None of it ships to the
+// browser, and the tab title stays the page's after a switch.
 import type { PresetId } from '../src/pace.ts';
 import type { Locale } from '../src/strings.ts';
+
+interface ToolCopy {
+  title: string;
+  heading: string;
+  description: string;
+}
 
 interface DistanceCopy {
   /** The page's folder under its locale: 'media-maraton'. */
@@ -11,10 +18,7 @@ interface DistanceCopy {
 }
 
 /** The distance tool's own text, over the locale's strings, for its data-t keys. */
-interface DistanceToolCopy {
-  title: string;
-  heading: string;
-  description: string;
+interface DistanceToolCopy extends ToolCopy {
   timeLabel: string;
   /** Between the kilometres and their hundredths in the distance box. */
   decimal: string;
@@ -23,15 +27,65 @@ interface DistanceToolCopy {
   pinDistance: string;
   /** Follows "Even pace." while the distance is Calculated. */
   roundedDown: string;
+  /** The session card's heading. */
+  session: string;
+  addSegment: string;
+  sessionHelp: string;
 }
 
+/** The labels the pages share, filled in for their data-t keys. `en` defines the keys. */
+const enLabels = {
+  calculator: 'Calculator',
+  pace: 'Pace',
+  distance: 'Distance',
+  '5k': '5K',
+  '10k': '10K',
+  half: 'Half',
+  marathon: 'Marathon',
+  timeField: 'Finish time',
+  paceField: 'Pace per km',
+  records: 'World records',
+  men: 'Men',
+  women: 'Women',
+  splits: 'Splits',
+  evenPace: 'Even pace',
+  split: 'Split',
+  total: 'Total',
+};
+
 export const COPY: Record<Locale, {
-  /** Follows the title in the page's heading. */
+  labels: Record<keyof typeof enLabels, string>;
+  tools: { pace: ToolCopy; distance: DistanceToolCopy };
+  /** Follows a distance's title in its page's heading. */
   headingSuffix: string;
   distances: Record<PresetId, DistanceCopy>;
-  distanceTool: DistanceToolCopy;
 }> = {
   en: {
+    labels: enLabels,
+    tools: {
+      pace: {
+        title: 'Running calculator',
+        heading: 'Running calculator: pace, finish time and 1 km splits',
+        description: 'Pace, finish time and 1 km splits for a 5K, 10K, half marathon or marathon.',
+      },
+      distance: {
+        title: 'Distance and session calculator',
+        heading:
+          'Distance calculator: work out distance, time or pace from the other two, and how long a session takes',
+        description:
+          'Work out how far you run, how long it takes or the pace you need, from the other two, and how long a session of segments at different paces takes.',
+        timeLabel: 'Time',
+        decimal: '.',
+        pinTime: 'Pin time',
+        pinPace: 'Pin pace',
+        pinDistance: 'Pin distance',
+        // A no-break space, so "m." never wraps onto a line of its own.
+        roundedDown: 'Rounded down to the nearest 10\u00a0m.',
+        session: 'Session',
+        addSegment: 'Add segment',
+        sessionHelp: 'Estimate at an even pace in each segment.',
+      },
+    },
     headingSuffix: 'finish time and 1 km splits',
     distances: {
       '5k': {
@@ -59,21 +113,50 @@ export const COPY: Record<Locale, {
           'Pace per km, finish time and 1 km splits for a marathon (42.195 km), with the world records.',
       },
     },
-    distanceTool: {
-      title: 'Distance calculator',
-      heading: 'Distance calculator: work out distance, time or pace from the other two',
-      description:
-        'Work out how far you run, how long it takes or the pace you need, from the other two.',
-      timeLabel: 'Time',
-      decimal: '.',
-      pinTime: 'Pin time',
-      pinPace: 'Pin pace',
-      pinDistance: 'Pin distance',
-      // A no-break space, so "m." never wraps onto a line of its own.
-      roundedDown: 'Rounded down to the nearest 10\u00a0m.',
-    },
   },
   es: {
+    labels: {
+      calculator: 'Calculadora',
+      pace: 'Ritmo',
+      distance: 'Distancia',
+      '5k': '5K',
+      '10k': '10K',
+      half: 'Media maratón',
+      marathon: 'Maratón',
+      timeField: 'Tiempo final',
+      paceField: 'Ritmo por km',
+      records: 'Récords mundiales',
+      men: 'Hombres',
+      women: 'Mujeres',
+      splits: 'Parciales',
+      evenPace: 'Ritmo constante',
+      split: 'Parcial',
+      total: 'Total',
+    },
+    tools: {
+      pace: {
+        title: 'Calculadora de ritmo',
+        heading: 'Calculadora de ritmo: tiempo final y parciales de 1 km',
+        description:
+          'Ritmo, tiempo final y parciales de 1 km para 5K, 10K, media maratón o maratón.',
+      },
+      distance: {
+        title: 'Calculadora de distancia y sesiones',
+        heading:
+          'Calculadora de distancia: calcula la distancia, el tiempo o el ritmo a partir de los otros dos, y cuánto dura una sesión',
+        description:
+          'Calcula cuánto recorres, cuánto tardas o a qué ritmo vas, a partir de los otros dos, y cuánto dura una sesión con tramos a distintos ritmos.',
+        timeLabel: 'Tiempo',
+        decimal: ',',
+        pinTime: 'Fijar el tiempo',
+        pinPace: 'Fijar el ritmo',
+        pinDistance: 'Fijar la distancia',
+        roundedDown: 'Redondeado a la baja a los 10\u00a0m más cercanos.',
+        session: 'Sesión',
+        addSegment: 'Añadir tramo',
+        sessionHelp: 'Estimación a ritmo constante en cada tramo.',
+      },
+    },
     headingSuffix: 'tiempo final y parciales de 1 km',
     distances: {
       '5k': {
@@ -100,19 +183,6 @@ export const COPY: Record<Locale, {
         description:
           'Ritmo por km, tiempo final y parciales de 1 km para un maratón (42,195 km), con los récords mundiales.',
       },
-    },
-    distanceTool: {
-      title: 'Calculadora de distancia',
-      heading:
-        'Calculadora de distancia: calcula la distancia, el tiempo o el ritmo a partir de los otros dos',
-      description:
-        'Calcula cuánto recorres, cuánto tardas o a qué ritmo vas, a partir de los otros dos.',
-      timeLabel: 'Tiempo',
-      decimal: ',',
-      pinTime: 'Fijar el tiempo',
-      pinPace: 'Fijar el ritmo',
-      pinDistance: 'Fijar la distancia',
-      roundedDown: 'Redondeado a la baja a los 10\u00a0m más cercanos.',
     },
   },
 };

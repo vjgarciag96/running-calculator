@@ -69,15 +69,16 @@ export function page(
 }
 
 /**
- * The strings for every data-t: the locale's, with the distance tool's own text, or a distance
- * page's own title and heading.
+ * The strings for every data-t: the locale's shared labels and script strings, with the tool's own
+ * text, or a distance page's own title and heading.
  */
 function localeText(locale: Locale, { tool, preset }: PageId): Record<string, string> {
   const copy = COPY[locale];
   const distance = preset && copy.distances[preset];
   return {
+    ...copy.labels,
     ...STRINGS[locale],
-    ...(tool === 'distance' && copy.distanceTool),
+    ...copy.tools[tool],
     ...(distance && {
       title: distance.title,
       heading: `${distance.title}: ${copy.headingSuffix}`,
@@ -176,7 +177,7 @@ export function rootPage(origin?: string): string {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${STRINGS.en.title}</title>
+  <title>${COPY.en.tools.pace.title}</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <script type="module" src="redirect.js"></script>
 ${alternates(origin, '', { tool: 'pace' })}</head>

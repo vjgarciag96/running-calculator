@@ -144,3 +144,73 @@ export function formatDistance(hundredths: number, locale: Locale): string {
   return new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
     .format(hundredths / 100);
 }
+
+/** What a screen reader hears for a distance box's digits: '13.04 km' / '13,04 km', or ''. */
+export function distanceSpoken(digits: string, locale: Locale, km: string): string {
+  const hundredths = parseDistance(digits);
+  return hundredths.ok ? `${formatDistance(hundredths.value, locale)} ${km}` : '';
+}
+
+// A session: segments of a distance at a pace, timed one by one and in total.
+
+/** Enough for a detailed session, and it keeps the page small. */
+export const MAX_SEGMENTS = 20;
+
+/** A segment as typed: its distance box's digits, ddd.dd, and its pace box's, mm:ss. */
+export interface SegmentInput {
+  distance: string;
+  pace: string;
+}
+
+export const DEFAULT_SESSION: readonly SegmentInput[] = [
+  { distance: '300', pace: '415' },
+  { distance: '300', pace: '430' },
+  { distance: '1000', pace: '545' },
+];
+
+export type SegmentResult = Result<Seconds, { distance?: 'empty'; pace?: ParseError }>;
+
+export interface SessionResult {
+  segments: SegmentResult[];
+  /** Only when every segment has a time. */
+  total: Result<{ hundredths: number; seconds: Seconds }, 'incomplete'>;
+}
+
+/**
+ * Each segment's time and the session's, rounded half up to the second only at the end: two of
+ * 0.41 km at 4:13 take 104 s each, and 207 s together.
+ */
+export function solveSession(segments: readonly SegmentInput[]): SessionResult {
+  // Hundredths of a km times seconds per km is centiseconds, a whole number, so the sum is exact.
+  let hundredths = 0;
+  let centiseconds = 0;
+  let complete = true;
+  const results = segments.map((segment): SegmentResult => {
+    const distance = parseDistance(segment.distance);
+    const pace = parsePace(segment.pace);
+    if (distance.ok && pace.ok) {
+      hundredths += distance.value;
+      centiseconds += distance.value * pace.value;
+      return { ok: true, value: toSeconds(distance.value * pace.value) };
+    }
+    complete = false;
+    return {
+      ok: false,
+      error: {
+        ...(distance.ok ? {} : { distance: distance.error }),
+        ...(pace.ok ? {} : { pace: pace.error }),
+      },
+    };
+  });
+  return {
+    segments: results,
+    total: complete
+      ? { ok: true, value: { hundredths, seconds: toSeconds(centiseconds) } }
+      : { ok: false, error: 'incomplete' },
+  };
+}
+
+/** To the nearest second, half up. */
+function toSeconds(centiseconds: number): Seconds {
+  return Math.floor((centiseconds + 50) / 100) as Seconds;
+}

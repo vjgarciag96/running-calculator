@@ -7,7 +7,7 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "build": "tsc && node scripts/pages.ts",
+    "build": "tsc && node scripts/pages.ts && node scripts/unindent.ts",
     "test": "node --test 'test/*.test.ts'",
     "test:e2e": "node --test 'test/e2e/*.test.ts'",
     "size": "node scripts/size.ts",

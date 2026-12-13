@@ -5,7 +5,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { page, robots, rootPage, sitemap, toolTemplate } from '../scripts/pages.ts';
-import { STRINGS } from '../src/strings.ts';
 
 // The templates the build uses, so a test fails when the build pairs a tool with the wrong one.
 const template = toolTemplate('pace');
@@ -15,7 +14,11 @@ test('page puts the locale, title and description in the head', () => {
   const html = page(template, 'es');
   assert.match(html, /<html lang="es">/);
   assert.match(html, /<title>Calculadora de ritmo<\/title>/);
-  assert.ok(html.includes(`<meta name="description" content="${STRINGS.es.description}">`));
+  assert.ok(
+    html.includes(
+      '<meta name="description" content="Ritmo, tiempo final y parciales de 1 km para 5K, 10K, media maratón o maratón.">',
+    ),
+  );
 });
 
 test('page fills every data-t with the locale text', () => {
@@ -421,10 +424,10 @@ test('the Spanish distance tool puts the locale, title and description in the he
   const html = page(distanceTemplate, 'es', { tool: 'distance' });
 
   assert.match(html, /<html lang="es">/);
-  assert.match(html, /<title>Calculadora de distancia<\/title>/);
+  assert.match(html, /<title>Calculadora de distancia y sesiones<\/title>/);
   assert.ok(
     html.includes(
-      '<meta name="description" content="Calcula cuánto recorres, cuánto tardas o a qué ritmo vas, a partir de los otros dos.">',
+      '<meta name="description" content="Calcula cuánto recorres, cuánto tardas o a qué ritmo vas, a partir de los otros dos, y cuánto dura una sesión con tramos a distintos ritmos.">',
     ),
   );
 });
@@ -432,10 +435,10 @@ test('the Spanish distance tool puts the locale, title and description in the he
 test('the English distance tool puts its title and description in the head', () => {
   const html = page(distanceTemplate, 'en', { tool: 'distance' });
 
-  assert.match(html, /<title>Distance calculator<\/title>/);
+  assert.match(html, /<title>Distance and session calculator<\/title>/);
   assert.ok(
     html.includes(
-      '<meta name="description" content="Work out how far you run, how long it takes or the pace you need, from the other two.">',
+      '<meta name="description" content="Work out how far you run, how long it takes or the pace you need, from the other two, and how long a session of segments at different paces takes.">',
     ),
   );
 });
@@ -451,7 +454,7 @@ test('the English distance tool says it works out any of distance, time or pace'
 
   assert.match(
     html,
-    /<h1 class="sr">Distance calculator: work out distance, time or pace from the other two<\/h1>/,
+    /<h1 class="sr">Distance calculator: work out distance, time or pace from the other two, and how long a session takes<\/h1>/,
   );
 });
 
@@ -460,7 +463,33 @@ test('the Spanish distance tool says it works out any of distance, time or pace'
 
   assert.match(
     html,
-    /<h1 class="sr">Calculadora de distancia: calcula la distancia, el tiempo o el ritmo a partir de los otros dos<\/h1>/,
+    /<h1 class="sr">Calculadora de distancia: calcula la distancia, el tiempo o el ritmo a partir de los otros dos, y cuánto dura una sesión<\/h1>/,
+  );
+});
+
+test('the Spanish distance tool fills the session row template with the locale text', () => {
+  const html = page(distanceTemplate, 'es', { tool: 'distance' });
+
+  const row = html.match(/<template id="segment">[\s\S]*<\/template>/)![0];
+  assert.match(row, /<span class="colon">,<\/span>[\s\S]*<span class="unit">\/km<\/span>/);
+});
+
+test('the Spanish distance tool names the session columns from the shared strings', () => {
+  const html = page(distanceTemplate, 'es', { tool: 'distance' });
+
+  assert.ok(
+    html.includes(
+      '<span id="col-distance" class="sr"><span>Distancia</span> (<span>km</span>)</span>',
+    ),
+  );
+});
+
+test('the Spanish distance tool heads the session card and names its button', () => {
+  const html = page(distanceTemplate, 'es', { tool: 'distance' });
+
+  assert.match(
+    html,
+    /<h2 id="session">Sesión<\/h2>[\s\S]*<button id="add" type="button">Añadir tramo<\/button>/,
   );
 });
 
@@ -514,10 +543,12 @@ test('the Spanish distance tool notes an even pace and rounding down', () => {
   );
 });
 
-test('the distance tool has no results block', () => {
+test('the distance tool has no results block in its calculator card', () => {
   const html = page(distanceTemplate, 'en', { tool: 'distance' });
 
-  assert.doesNotMatch(html, /<output/);
+  const card =
+    html.match(/<section class="card" aria-labelledby="calculator">[\s\S]*?<\/section>/)![0];
+  assert.doesNotMatch(card, /<output/);
 });
 
 test('the distance tool opens on its own 1:00:00, 5:00 and 12.00 km', () => {

@@ -15,6 +15,9 @@ Type in any box. One box stays pinned while the other two take turns being calcu
 you can move the pin. A calculated distance is rounded down to the nearest 10 m, so you can
 always reach it.
 
+On the same page, the session planner adds up a session of segments at different paces:
+3 km at 4:15, 3 km at 4:30, then 10 km at 5:45 takes 1:23:45 over 16.00 km.
+
 ## Run locally
 
 You’ll need Node.js 22.18 or newer and Python 3 for the local server.

@@ -1,4 +1,4 @@
-import { type Box, clockSpoken, wireBoxes } from './boxes.ts';
+import { type Box, clockSpoken, syncSelection, wireBoxes } from './boxes.ts';
 import { formatDuration, formatKm } from './format.ts';
 import { edit, type Inputs, solve } from './inputs.ts';
 import { DISTANCES, type Goal, paceFor, type PresetId, type Split } from './pace.ts';
@@ -70,7 +70,7 @@ function editBox(box: Box<Goal['kind']>, digits: string): void {
 
 function refresh(): void {
   render(inputs);
-  boxes.syncSelection();
+  syncSelection();
 }
 
 function render(inputs: Inputs): void {
@@ -79,7 +79,7 @@ function render(inputs: Inputs): void {
   for (const kind of ['time', 'pace'] as const) {
     const { field } = boxes[kind];
     const isGoal = kind === inputs.goal;
-    boxes.show(kind, digits[kind]);
+    boxes[kind].show(digits[kind]);
     const tag = document.getElementById(`${kind}-tag`)!;
     tag.textContent = isGoal ? t.yourGoal : t.calculated;
     field.closest('.box')!.classList.toggle('goal', isGoal);
