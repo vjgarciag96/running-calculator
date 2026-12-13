@@ -23,3 +23,7 @@ test('unindent accepts a script with template literals on one line', () => {
 
   assert.equal(unindent(script, 'app.js'), 'const a = `s${n}` + `-${id}`;\n');
 });
+
+test('unindent accepts a page with a lone backtick', () => {
+  assert.equal(unindent('  <code>`</code>\n', 'en/index.html'), '<code>`</code>\n');
+});

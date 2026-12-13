@@ -36,7 +36,7 @@ let composition: { box: Box; before: string } | undefined;
  * screen reader hears for its digits. A box whose field has left the document drops out on the
  * next sync.
  */
-export function wireBox<K extends BoxKind>(
+function wireBox<K extends BoxKind>(
   { kind, field, value }: { kind: K; field: HTMLInputElement; value: HTMLElement },
   onEdit: (box: Box<K>, digits: string) => void,
   spoken: (digits: string) => string,
@@ -145,22 +145,23 @@ export function syncSelection(): void {
 }
 
 /**
- * Finds the box for each of `kinds`, by its id, and its spoken value, `{kind}-value`, and wires
- * each one. `onEdit` gets the box and the digits in its field; `spoken` gives what a screen reader
- * hears for a box's digits.
+ * Finds the box for each of `kinds`, by its id, `{prefix}{kind}`, and its spoken value,
+ * `{prefix}{kind}-value`, and wires each one. `onEdit` gets the box and the digits in its field;
+ * `spoken` gives what a screen reader hears for a box's digits.
  */
 export function wireBoxes<K extends BoxKind>(
   kinds: readonly K[],
   onEdit: (box: Box<K>, digits: string) => void,
   spoken: (kind: K, digits: string) => string,
+  prefix = '',
 ): Record<K, WiredBox<K>> {
   return Object.fromEntries(kinds.map((kind) => [
     kind,
     wireBox(
       {
         kind,
-        field: document.getElementById(kind) as HTMLInputElement,
-        value: document.getElementById(`${kind}-value`)!,
+        field: document.getElementById(prefix + kind) as HTMLInputElement,
+        value: document.getElementById(`${prefix}${kind}-value`)!,
       },
       onEdit,
       (digits) => spoken(kind, digits),

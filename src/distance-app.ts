@@ -1,11 +1,4 @@
-import {
-  type Box,
-  clockSpoken,
-  syncSelection,
-  wireBox,
-  wireBoxes,
-  type WiredBox,
-} from './boxes.ts';
+import { type Box, clockSpoken, syncSelection, wireBoxes, type WiredBox } from './boxes.ts';
 import {
   DEFAULT_SESSION,
   distanceSpoken,
@@ -124,23 +117,10 @@ function addRow(input: SegmentInput): void {
     renderSession();
     syncSelection();
   };
-  const wire = (kind: SegmentKind, spoken: (digits: string) => string) =>
-    wireBox(
-      {
-        kind,
-        field: document.getElementById(`${id}-${kind}`) as HTMLInputElement,
-        value: document.getElementById(`${id}-${kind}-value`)!,
-      },
-      edited,
-      spoken,
-    );
   const row: Row = {
     input,
     name: item.querySelector('.name')!,
-    boxes: {
-      distance: wire('distance', (digits) => distanceSpoken(digits, locale, t.km)),
-      pace: wire('pace', (digits) => clockSpoken('pace', digits, t.perKm)),
-    },
+    boxes: wireBoxes(['distance', 'pace'], edited, spoken, `${id}-`),
     time: item.querySelector('output')!,
     remove: item.querySelector('button')!,
   };

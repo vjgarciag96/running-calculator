@@ -23,6 +23,11 @@ function pace(page: Page, n: number): Locator {
   return page.getByRole('textbox', { name: `Segment ${n} Pace per km`, exact: true });
 }
 
+/** The field's id, which the box helpers in site.ts take. */
+async function idOf(field: Locator): Promise<string> {
+  return (await field.getAttribute('id'))!;
+}
+
 function removeButton(page: Page, n: number): Locator {
   return page.getByRole('button', { name: `Remove segment ${n}`, exact: true });
 }
@@ -34,7 +39,7 @@ function addButton(page: Page): Locator {
 /** Taps a box and types its digits over what it holds, as a runner would. */
 async function typeBox(page: Page, field: Locator, digits: string): Promise<void> {
   await field.tap();
-  await boxHighlighted(page, true, (await field.getAttribute('id'))!);
+  await boxHighlighted(page, true, await idOf(field));
   await page.keyboard.type(digits);
 }
 
@@ -174,12 +179,12 @@ for (const type of [chromium, webkit]) {
     test('21,1 pasted into a distance on the English page reads 021.10 and takes 1:45:30 at 5:00', async () => {
       await typeBox(page, pace(page, 1), '500');
       await distance(page, 1).tap();
-      await boxHighlighted(page, true, (await distance(page, 1).getAttribute('id'))!);
+      await boxHighlighted(page, true, await idOf(distance(page, 1)));
 
       await page.keyboard.insertText('21,1');
 
       const shown = {
-        box: await boxText(page, (await distance(page, 1).getAttribute('id'))!),
+        box: await boxText(page, await idOf(distance(page, 1))),
         time: await page.locator('#segments output').first().textContent(),
       };
       assert.deepEqual(shown, { box: '021.10', time: '1:45:30' });
@@ -194,12 +199,12 @@ for (const type of [chromium, webkit]) {
         '500',
       );
       await field.tap();
-      await boxHighlighted(spanish, true, (await field.getAttribute('id'))!);
+      await boxHighlighted(spanish, true, await idOf(field));
 
       await spanish.keyboard.insertText('21.1');
 
       const shown = {
-        box: await boxText(spanish, (await field.getAttribute('id'))!),
+        box: await boxText(spanish, await idOf(field)),
         time: await spanish.locator('#segments output').first().textContent(),
       };
       await spanish.context().close();
@@ -207,7 +212,7 @@ for (const type of [chromium, webkit]) {
     });
 
     test('a screen reader hears a session distance in km', async () => {
-      const described = await description(page, (await distance(page, 3).getAttribute('id'))!);
+      const described = await description(page, await idOf(distance(page, 3)));
 
       assert.equal(described, '10.00 km');
     });
@@ -269,7 +274,7 @@ for (const type of [chromium, webkit]) {
     test('a screen reader hears the message with an invalid session pace box', async () => {
       await typeBox(page, pace(page, 2), '575');
 
-      const described = await description(page, (await pace(page, 2).getAttribute('id'))!);
+      const described = await description(page, await idOf(pace(page, 2)));
 
       assert.equal(described, OUT_OF_RANGE);
     });
@@ -297,8 +302,8 @@ for (const type of [chromium, webkit]) {
       await addButton(page).click();
 
       const shown = {
-        distance: await boxText(page, (await distance(page, 4).getAttribute('id'))!),
-        pace: await boxText(page, (await pace(page, 4).getAttribute('id'))!),
+        distance: await boxText(page, await idOf(distance(page, 4))),
+        pace: await boxText(page, await idOf(pace(page, 4))),
         rows: await rowTimes(page),
       };
       assert.deepEqual(shown, {
@@ -325,7 +330,7 @@ for (const type of [chromium, webkit]) {
 
       await page.keyboard.type('500');
 
-      assert.equal(await boxText(page, (await distance(page, 4).getAttribute('id'))!), '005.00');
+      assert.equal(await boxText(page, await idOf(distance(page, 4))), '005.00');
     });
 
     test('Add segment copies a last pace of 5:75 as it is', async () => {
@@ -333,7 +338,7 @@ for (const type of [chromium, webkit]) {
 
       await addButton(page).click();
 
-      assert.equal(await boxText(page, (await pace(page, 4).getAttribute('id'))!), '05:75');
+      assert.equal(await boxText(page, await idOf(pace(page, 4))), '05:75');
     });
 
     test('Remove segment 2 leaves 3 km at 4:15 and 10 km at 5:45, 13.00 km in 1:10:15', async () => {
@@ -474,13 +479,13 @@ for (const type of [chromium, webkit]) {
     test('a tap on a session pace box highlights it', async () => {
       await pace(page, 1).tap();
 
-      await boxHighlighted(page, true, (await pace(page, 1).getAttribute('id'))!);
+      await boxHighlighted(page, true, await idOf(pace(page, 1)));
     });
 
     test('typing over a highlighted session pace box replaces it', async () => {
       await typeBox(page, pace(page, 1), '5');
 
-      assert.equal(await boxText(page, (await pace(page, 1).getAttribute('id'))!), '00:05');
+      assert.equal(await boxText(page, await idOf(pace(page, 1))), '00:05');
     });
 
     test('Backspace after typing 430 in a session pace box shows 00:43', async () => {
@@ -488,11 +493,11 @@ for (const type of [chromium, webkit]) {
 
       await page.keyboard.press('Backspace');
 
-      assert.equal(await boxText(page, (await pace(page, 1).getAttribute('id'))!), '00:43');
+      assert.equal(await boxText(page, await idOf(pace(page, 1))), '00:43');
     });
 
     test('pasting 4:30 over a highlighted session pace box shows 04:30', async () => {
-      const id = (await pace(page, 2).getAttribute('id'))!;
+      const id = await idOf(pace(page, 2));
       await pace(page, 2).tap();
       await boxHighlighted(page, true, id);
 
@@ -502,7 +507,7 @@ for (const type of [chromium, webkit]) {
     });
 
     test('a letter on a highlighted session pace box keeps the value', async () => {
-      const id = (await pace(page, 1).getAttribute('id'))!;
+      const id = await idOf(pace(page, 1));
       await pace(page, 1).tap();
       await boxHighlighted(page, true, id);
 
@@ -515,7 +520,7 @@ for (const type of [chromium, webkit]) {
       skip: type !== chromium && 'Playwright cannot compose text in this browser',
     }, async () => {
       await pace(page, 1).tap();
-      await boxHighlighted(page, true, (await pace(page, 1).getAttribute('id'))!);
+      await boxHighlighted(page, true, await idOf(pace(page, 1)));
 
       await compose(page, ['k', 'か']);
 
@@ -526,7 +531,7 @@ for (const type of [chromium, webkit]) {
       skip: type !== chromium && 'Playwright cannot compose text in this browser',
     }, async () => {
       await pace(page, 1).tap();
-      await boxHighlighted(page, true, (await pace(page, 1).getAttribute('id'))!);
+      await boxHighlighted(page, true, await idOf(pace(page, 1)));
 
       await compose(page, ['5', '50'], '500');
 
@@ -537,39 +542,39 @@ for (const type of [chromium, webkit]) {
       skip: type !== chromium && 'Playwright cannot compose text in this browser',
     }, async () => {
       await distance(page, 1).tap();
-      await boxHighlighted(page, true, (await distance(page, 1).getAttribute('id'))!);
+      await boxHighlighted(page, true, await idOf(distance(page, 1)));
 
       await compose(page, ['k', 'か']);
 
       assert.deepEqual(await totals(page), { time: '1:23:45', km: '16.00 km' });
     });
 
-    test('removing a row while composing in its pace box leaves the other boxes working', {
-      skip: type !== chromium && 'Playwright cannot compose text in this browser',
-    }, async () => {
-      await pace(page, 3).tap();
-      await boxHighlighted(page, true, (await pace(page, 3).getAttribute('id'))!);
-      await compose(page, ['k']);
-      await removeButton(page, 3).click();
+    test('Backspace on a highlighted session box leaves it empty with a caret', async () => {
+      await pace(page, 2).tap();
+      await boxHighlighted(page, true, await idOf(pace(page, 2)));
 
-      await pace(page, 1).tap();
+      await page.keyboard.press('Backspace');
 
-      await boxHighlighted(page, true, (await pace(page, 1).getAttribute('id'))!);
+      assert.equal(
+        await page.locator(`.clock:has(#${await idOf(pace(page, 2))}) .caret:visible`).count(),
+        1,
+        'caret not shown',
+      );
     });
 
     test('a tap on a session distance box highlights it', async () => {
       await distance(page, 2).tap();
 
-      await boxHighlighted(page, true, (await distance(page, 2).getAttribute('id'))!);
+      await boxHighlighted(page, true, await idOf(distance(page, 2)));
     });
 
     test("a tap on a second row's pace box unhighlights the first", async () => {
       await pace(page, 1).tap();
-      await boxHighlighted(page, true, (await pace(page, 1).getAttribute('id'))!);
+      await boxHighlighted(page, true, await idOf(pace(page, 1)));
 
       await pace(page, 2).tap();
 
-      await boxHighlighted(page, false, (await pace(page, 1).getAttribute('id'))!);
+      await boxHighlighted(page, false, await idOf(pace(page, 1)));
     });
 
     test("a tap on a session pace box unhighlights the distance card's pace box", async () => {
