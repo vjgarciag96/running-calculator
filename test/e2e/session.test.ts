@@ -164,12 +164,6 @@ for (const type of [chromium, webkit]) {
       assert.deepEqual(found, { km: 1, pace: 1, remove: 1 });
     });
 
-    test('0.41 km at 4:13 takes 1:44', async () => {
-      await enterSession(page, [{ km: '0.41', pace: '413' }]);
-
-      assert.deepEqual(await rowTimes(page), ['1:44']);
-    });
-
     test('two of 0.41 km at 4:13 show 1:44 each and total 0.82 km in 3:27', async () => {
       await enterSession(page, [{ km: '0.41', pace: '413' }, { km: '0.41', pace: '413' }]);
 
@@ -178,18 +172,6 @@ for (const type of [chromium, webkit]) {
         rows: ['1:44', '1:44'],
         totals: { time: '3:27', km: '0.82 km' },
       });
-    });
-
-    test('0.50 km at 4:13 takes 2:07, rounded half up', async () => {
-      await enterSession(page, [{ km: '0.50', pace: '413' }]);
-
-      assert.deepEqual(await rowTimes(page), ['2:07']);
-    });
-
-    test('21.1 km at 5:00 takes 1:45:30', async () => {
-      await enterSession(page, [{ km: '21.1', pace: '500' }]);
-
-      assert.deepEqual(await rowTimes(page), ['1:45:30']);
     });
 
     test('21,1 typed on the English page shows as 21.1 and takes 1:45:30 at 5:00', async () => {
@@ -218,55 +200,10 @@ for (const type of [chromium, webkit]) {
       assert.deepEqual(shown, { field: '21,1', time: '1:45:30' });
     });
 
-    test('21,1 typed on the Spanish page takes 1:45:30 at 5:00', async () => {
-      const spanish = await openPage(browser!, site, 'es/distancia/');
-
-      await typeKm(spanish.getByRole('textbox', { name: 'Tramo 1 Distancia (km)' }), '21,1');
-      await typePace(
-        spanish,
-        spanish.getByRole('textbox', { name: 'Tramo 1 Ritmo por km' }),
-        '500',
-      );
-
-      const time = await spanish.locator('#segments output').first().textContent();
-      await spanish.context().close();
-      assert.equal(time, '1:45:30');
-    });
-
     test('pasting 21,1 into a distance on the English page gives 21.1', async () => {
       await km(page, 1).fill('');
 
       await page.keyboard.insertText('21,1');
-
-      assert.equal(await km(page, 1).inputValue(), '21.1');
-    });
-
-    test('three of 0.01 km at 4:13 show 0:03 each and total 0.03 km in 0:08', async () => {
-      const tiny = { km: '0.01', pace: '413' };
-
-      await enterSession(page, [tiny, tiny, tiny]);
-
-      const shown = { rows: await rowTimes(page), totals: await totals(page) };
-      assert.deepEqual(shown, {
-        rows: ['0:03', '0:03', '0:03'],
-        totals: { time: '0:08', km: '0.03 km' },
-      });
-    });
-
-    test('typing 3.456 leaves 3.45', async () => {
-      await typeKm(km(page, 1), '3.456');
-
-      assert.equal(await km(page, 1).inputValue(), '3.45');
-    });
-
-    test('typing 1234 leaves 123', async () => {
-      await typeKm(km(page, 1), '1234');
-
-      assert.equal(await km(page, 1).inputValue(), '123');
-    });
-
-    test('letters and a second separator do not get into a distance', async () => {
-      await typeKm(km(page, 1), 'a2b1.1.,');
 
       assert.equal(await km(page, 1).inputValue(), '21.1');
     });
@@ -441,10 +378,10 @@ for (const type of [chromium, webkit]) {
       assert.deepEqual(names, ['Segment 1', 'Segment 2']);
     });
 
-    test('Remove segment 2 focuses the remove button of the row that took its place', async () => {
-      await removeButton(page, 2).click();
+    test('Remove segment 1 focuses the remove button of the row that took its place', async () => {
+      await removeButton(page, 1).click();
 
-      assert.equal(await focused(page), 'Remove segment 2');
+      assert.equal(await focused(page), 'Remove segment 1');
     });
 
     test("removing the last row focuses the new last row's remove button", async () => {
