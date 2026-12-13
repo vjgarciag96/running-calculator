@@ -13,8 +13,8 @@ import {
 
 const OUT_OF_RANGE = 'Minutes and seconds go up to 59, and the time must be above 0.';
 
-/** Segment `n`'s distance field, found by its accessible name. */
-function km(page: Page, n: number): Locator {
+/** Segment `n`'s distance box, found by its accessible name. */
+function distance(page: Page, n: number): Locator {
   return page.getByRole('textbox', { name: `Segment ${n} Distance (km)`, exact: true });
 }
 
@@ -31,14 +31,8 @@ function addButton(page: Page): Locator {
   return page.getByRole('button', { name: 'Add segment', exact: true });
 }
 
-/** Clears a distance field and types `text` into it, key by key. */
-async function typeKm(field: Locator, text: string): Promise<void> {
-  await field.fill('');
-  await field.pressSequentially(text);
-}
-
-/** Taps a pace box and types its digits over what it holds, as a runner would. */
-async function typePace(page: Page, field: Locator, digits: string): Promise<void> {
+/** Taps a box and types its digits over what it holds, as a runner would. */
+async function typeBox(page: Page, field: Locator, digits: string): Promise<void> {
   await field.tap();
   await boxHighlighted(page, true, (await field.getAttribute('id'))!);
   await page.keyboard.type(digits);
@@ -47,7 +41,7 @@ async function typePace(page: Page, field: Locator, digits: string): Promise<voi
 /** Turns the default session into `segments`, typing each distance and pace. */
 async function enterSession(
   page: Page,
-  segments: { km: string; pace: string }[],
+  segments: { distance: string; pace: string }[],
 ): Promise<void> {
   for (let n = 3; n > segments.length; n--) {
     await removeButton(page, n).click();
@@ -56,8 +50,8 @@ async function enterSession(
     if (i >= 3) {
       await addButton(page).click();
     }
-    await typeKm(km(page, i + 1), segment.km);
-    await typePace(page, pace(page, i + 1), segment.pace);
+    await typeBox(page, distance(page, i + 1), segment.distance);
+    await typeBox(page, pace(page, i + 1), segment.pace);
   }
 }
 
@@ -72,7 +66,7 @@ async function addUpTo20(page: Page, add: string): Promise<void> {
 async function fillLongest(page: Page): Promise<void> {
   const rows = await page.locator('#segments li').count();
   for (let n = 1; n <= rows; n++) {
-    await page.getByRole('textbox', { name: `Tramo ${n} Distancia (km)` }).fill('999,99');
+    await page.getByRole('textbox', { name: `Tramo ${n} Distancia (km)` }).fill('99999');
     await page.getByRole('textbox', { name: `Tramo ${n} Ritmo por km` }).fill('9959');
   }
 }
@@ -141,19 +135,22 @@ for (const type of [chromium, webkit]) {
 
     test("each session field's name includes its segment number", async () => {
       const found = {
-        km: await km(page, 2).count(),
+        distance: await distance(page, 2).count(),
         pace: await pace(page, 2).count(),
         remove: await removeButton(page, 2).count(),
       };
 
-      assert.deepEqual(found, { km: 1, pace: 1, remove: 1 });
+      assert.deepEqual(found, { distance: 1, pace: 1, remove: 1 });
     });
 
     test("each session field's name on the Spanish page includes its segment number", async () => {
       const spanish = await openPage(browser!, site, 'es/distancia/');
 
       const found = {
-        km: await spanish.getByRole('textbox', { name: 'Tramo 2 Distancia (km)', exact: true })
+        distance: await spanish.getByRole('textbox', {
+          name: 'Tramo 2 Distancia (km)',
+          exact: true,
+        })
           .count(),
         pace: await spanish.getByRole('textbox', { name: 'Tramo 2 Ritmo por km', exact: true })
           .count(),
@@ -161,11 +158,11 @@ for (const type of [chromium, webkit]) {
       };
 
       await spanish.context().close();
-      assert.deepEqual(found, { km: 1, pace: 1, remove: 1 });
+      assert.deepEqual(found, { distance: 1, pace: 1, remove: 1 });
     });
 
     test('two of 0.41 km at 4:13 show 1:44 each and total 0.82 km in 3:27', async () => {
-      await enterSession(page, [{ km: '0.41', pace: '413' }, { km: '0.41', pace: '413' }]);
+      await enterSession(page, [{ distance: '41', pace: '413' }, { distance: '41', pace: '413' }]);
 
       const shown = { rows: await rowTimes(page), totals: await totals(page) };
       assert.deepEqual(shown, {
@@ -174,71 +171,49 @@ for (const type of [chromium, webkit]) {
       });
     });
 
-    test('21,1 typed on the English page shows as 21.1 and takes 1:45:30 at 5:00', async () => {
-      await enterSession(page, [{ km: '21,1', pace: '500' }]);
+    test('21,1 pasted into a distance on the English page reads 021.10 and takes 1:45:30 at 5:00', async () => {
+      await typeBox(page, pace(page, 1), '500');
+      await distance(page, 1).tap();
+      await boxHighlighted(page, true, (await distance(page, 1).getAttribute('id'))!);
 
-      const shown = { field: await km(page, 1).inputValue(), rows: await rowTimes(page) };
-      assert.deepEqual(shown, { field: '21.1', rows: ['1:45:30'] });
+      await page.keyboard.insertText('21,1');
+
+      const shown = {
+        box: await boxText(page, (await distance(page, 1).getAttribute('id'))!),
+        time: await page.locator('#segments output').first().textContent(),
+      };
+      assert.deepEqual(shown, { box: '021.10', time: '1:45:30' });
     });
 
-    test('21.1 typed on the Spanish page shows as 21,1 and takes 1:45:30 at 5:00', async () => {
+    test('21.1 pasted into a distance on the Spanish page reads 021,10 and takes 1:45:30 at 5:00', async () => {
       const spanish = await openPage(browser!, site, 'es/distancia/');
       const field = spanish.getByRole('textbox', { name: 'Tramo 1 Distancia (km)', exact: true });
-
-      await typeKm(field, '21.1');
-      await typePace(
+      await typeBox(
         spanish,
         spanish.getByRole('textbox', { name: 'Tramo 1 Ritmo por km' }),
         '500',
       );
+      await field.tap();
+      await boxHighlighted(spanish, true, (await field.getAttribute('id'))!);
+
+      await spanish.keyboard.insertText('21.1');
 
       const shown = {
-        field: await field.inputValue(),
+        box: await boxText(spanish, (await field.getAttribute('id'))!),
         time: await spanish.locator('#segments output').first().textContent(),
       };
       await spanish.context().close();
-      assert.deepEqual(shown, { field: '21,1', time: '1:45:30' });
+      assert.deepEqual(shown, { box: '021,10', time: '1:45:30' });
     });
 
-    test('pasting 21,1 into a distance on the English page gives 21.1', async () => {
-      await km(page, 1).fill('');
+    test('a screen reader hears a session distance in km', async () => {
+      const described = await description(page, (await distance(page, 3).getAttribute('id'))!);
 
-      await page.keyboard.insertText('21,1');
-
-      assert.equal(await km(page, 1).inputValue(), '21.1');
-    });
-
-    test('a digit typed in the middle of 123.45 is refused, and the caret stays where it was', async () => {
-      await typeKm(km(page, 1), '123.45');
-      await km(page, 1).evaluate((field: HTMLInputElement) => field.setSelectionRange(1, 1));
-
-      await page.keyboard.type('9');
-
-      const shown = {
-        field: await km(page, 1).inputValue(),
-        caret: await km(page, 1).evaluate((field: HTMLInputElement) => field.selectionStart),
-      };
-      assert.deepEqual(shown, { field: '123.45', caret: 1 });
-    });
-
-    test('a point typed in the middle of 215 on the Spanish page shows as 21,5 with the caret after it', async () => {
-      const spanish = await openPage(browser!, site, 'es/distancia/');
-      const field = spanish.getByRole('textbox', { name: 'Tramo 1 Distancia (km)', exact: true });
-      await typeKm(field, '215');
-      await field.press('ArrowLeft');
-
-      await spanish.keyboard.type('.');
-
-      const shown = {
-        field: await field.inputValue(),
-        caret: await field.evaluate((field: HTMLInputElement) => field.selectionStart),
-      };
-      await spanish.context().close();
-      assert.deepEqual(shown, { field: '21,5', caret: 3 });
+      assert.equal(described, '10.00 km');
     });
 
     test('clearing a distance blanks its time and both totals, with no message', async () => {
-      await km(page, 2).fill('');
+      await distance(page, 2).fill('');
 
       const shown = {
         rows: await rowTimes(page),
@@ -257,21 +232,21 @@ for (const type of [chromium, webkit]) {
       const row = page.locator('#segments li').nth(1);
       const timed = (await row.boundingBox())!.height;
 
-      await km(page, 2).fill('');
+      await distance(page, 2).fill('');
 
       assert.equal((await row.boundingBox())!.height, timed);
     });
 
     test('typing a cleared distance back restores the totals', async () => {
-      await km(page, 2).fill('');
+      await distance(page, 2).fill('');
 
-      await km(page, 2).pressSequentially('3');
+      await distance(page, 2).pressSequentially('300');
 
       assert.deepEqual(await totals(page), { time: '1:23:45', km: '16.00 km' });
     });
 
     test('a pace of 5:75 marks its box invalid and explains why in the session card', async () => {
-      await typePace(page, pace(page, 2), '575');
+      await typeBox(page, pace(page, 2), '575');
 
       const shown = {
         invalid: await pace(page, 2).getAttribute('aria-invalid'),
@@ -282,7 +257,7 @@ for (const type of [chromium, webkit]) {
     });
 
     test('a pace of 5:75 blanks its time and both totals', async () => {
-      await typePace(page, pace(page, 2), '575');
+      await typeBox(page, pace(page, 2), '575');
 
       const shown = { rows: await rowTimes(page), totals: await totals(page) };
       assert.deepEqual(shown, {
@@ -292,7 +267,7 @@ for (const type of [chromium, webkit]) {
     });
 
     test('a screen reader hears the message with an invalid session pace box', async () => {
-      await typePace(page, pace(page, 2), '575');
+      await typeBox(page, pace(page, 2), '575');
 
       const described = await description(page, (await pace(page, 2).getAttribute('id'))!);
 
@@ -300,9 +275,9 @@ for (const type of [chromium, webkit]) {
     });
 
     test('fixing a pace of 5:75 clears the mark and the message and brings the times back', async () => {
-      await typePace(page, pace(page, 2), '575');
+      await typeBox(page, pace(page, 2), '575');
 
-      await typePace(page, pace(page, 2), '430');
+      await typeBox(page, pace(page, 2), '430');
 
       const shown = {
         invalid: await pace(page, 2).getAttribute('aria-invalid'),
@@ -322,12 +297,12 @@ for (const type of [chromium, webkit]) {
       await addButton(page).click();
 
       const shown = {
-        km: await km(page, 4).inputValue(),
+        distance: await boxText(page, (await distance(page, 4).getAttribute('id'))!),
         pace: await boxText(page, (await pace(page, 4).getAttribute('id'))!),
         rows: await rowTimes(page),
       };
       assert.deepEqual(shown, {
-        km: '1',
+        distance: '001.00',
         pace: '05:45',
         rows: ['12:45', '13:30', '57:30', '5:45'],
       });
@@ -342,19 +317,19 @@ for (const type of [chromium, webkit]) {
     test("Add segment focuses the new row's distance", async () => {
       await addButton(page).click();
 
-      assert.equal(await focused(page), await km(page, 4).getAttribute('id'));
+      assert.equal(await focused(page), await distance(page, 4).getAttribute('id'));
     });
 
-    test("the first key typed after Add segment replaces the new row's 1 km", async () => {
+    test("digits typed after Add segment replace the new row's 1.00 km", async () => {
       await addButton(page).click();
 
-      await page.keyboard.type('5');
+      await page.keyboard.type('500');
 
-      assert.equal(await km(page, 4).inputValue(), '5');
+      assert.equal(await boxText(page, (await distance(page, 4).getAttribute('id'))!), '005.00');
     });
 
     test('Add segment copies a last pace of 5:75 as it is', async () => {
-      await typePace(page, pace(page, 3), '575');
+      await typeBox(page, pace(page, 3), '575');
 
       await addButton(page).click();
 
@@ -449,7 +424,7 @@ for (const type of [chromium, webkit]) {
     const tab = type === webkit ? 'Alt+Tab' : 'Tab';
 
     test("Tab goes from a row's distance to its pace", async () => {
-      await km(page, 1).focus();
+      await distance(page, 1).focus();
 
       await page.keyboard.press(tab);
 
@@ -469,7 +444,7 @@ for (const type of [chromium, webkit]) {
 
       await page.keyboard.press(tab);
 
-      assert.equal(await focused(page), await km(page, 2).getAttribute('id'));
+      assert.equal(await focused(page), await distance(page, 2).getAttribute('id'));
     });
 
     test("Tab goes from the last row's remove button to Add segment", async () => {
@@ -503,13 +478,13 @@ for (const type of [chromium, webkit]) {
     });
 
     test('typing over a highlighted session pace box replaces it', async () => {
-      await typePace(page, pace(page, 1), '5');
+      await typeBox(page, pace(page, 1), '5');
 
       assert.equal(await boxText(page, (await pace(page, 1).getAttribute('id'))!), '00:05');
     });
 
     test('Backspace after typing 430 in a session pace box shows 00:43', async () => {
-      await typePace(page, pace(page, 1), '430');
+      await typeBox(page, pace(page, 1), '430');
 
       await page.keyboard.press('Backspace');
 
@@ -558,32 +533,15 @@ for (const type of [chromium, webkit]) {
       assert.deepEqual(await rowTimes(page), ['15:00', '13:30', '57:30']);
     });
 
-    test('a distance being composed is checked only once committed', {
+    test('a word being composed over a highlighted session distance box keeps the times', {
       skip: type !== chromium && 'Playwright cannot compose text in this browser',
     }, async () => {
-      await km(page, 1).fill('');
+      await distance(page, 1).tap();
+      await boxHighlighted(page, true, (await distance(page, 1).getAttribute('id'))!);
 
-      await compose(page, ['1', '1k'], '12');
+      await compose(page, ['k', 'か']);
 
-      assert.equal(await km(page, 1).inputValue(), '12');
-    });
-
-    test('a distance refuses a committed composition with a letter, keeping its caret', {
-      skip: type !== chromium && 'Playwright cannot compose text in this browser',
-    }, async () => {
-      await km(page, 1).fill('35');
-      await km(page, 1).evaluate((field: HTMLInputElement) => field.setSelectionRange(1, 1));
-
-      await compose(page, ['1', '1k'], '1k');
-
-      const shown = {
-        field: await km(page, 1).inputValue(),
-        selection: await km(page, 1).evaluate((field: HTMLInputElement) => [
-          field.selectionStart,
-          field.selectionEnd,
-        ]),
-      };
-      assert.deepEqual(shown, { field: '35', selection: [1, 1] });
+      assert.deepEqual(await totals(page), { time: '1:23:45', km: '16.00 km' });
     });
 
     test('removing a row while composing in its pace box leaves the other boxes working', {
@@ -597,6 +555,12 @@ for (const type of [chromium, webkit]) {
       await pace(page, 1).tap();
 
       await boxHighlighted(page, true, (await pace(page, 1).getAttribute('id'))!);
+    });
+
+    test('a tap on a session distance box highlights it', async () => {
+      await distance(page, 2).tap();
+
+      await boxHighlighted(page, true, (await distance(page, 2).getAttribute('id'))!);
     });
 
     test("a tap on a second row's pace box unhighlights the first", async () => {

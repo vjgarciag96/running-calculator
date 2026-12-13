@@ -23,6 +23,42 @@ test('keepDigits keeps the first four digits of a pace', () => {
   assert.equal(keepDigits('12345', 'pace'), '1234');
 });
 
+test('keepDigits keeps the first five digits of a distance with no decimal separator', () => {
+  assert.equal(keepDigits('123456', 'distance'), '12345');
+});
+
+test('keepDigits reads a distance with a point as km, cutting its decimals to 2: 42.195 is 42.19', () => {
+  assert.equal(keepDigits('42.195', 'distance'), '4219');
+});
+
+test('keepDigits reads a distance with one decimal as km: 13.5 is 13.50', () => {
+  assert.equal(keepDigits('13.5', 'distance'), '1350');
+});
+
+test('keepDigits reads a distance with a comma as km: 13,5 is 13.50', () => {
+  assert.equal(keepDigits('13,5', 'distance'), '1350');
+});
+
+test('keepDigits reads a distance with 2 decimals as km: 13.04 is 13.04', () => {
+  assert.equal(keepDigits('13.04', 'distance'), '1304');
+});
+
+test('keepDigits reads a point in a pace as no more than a character to drop', () => {
+  assert.equal(keepDigits('4.5', 'pace'), '45');
+});
+
+test('toDigits gives a distance of 999.99 km as the digits a user would type', () => {
+  assert.equal(toDigits(99999, 'distance'), '99999');
+});
+
+test('toDigits leaves a distance of 1000 km empty, as it does not fit the box', () => {
+  assert.equal(toDigits(100000, 'distance'), '');
+});
+
+test('toDigits leaves a distance of 0 empty', () => {
+  assert.equal(toDigits(0, 'distance'), '');
+});
+
 test('toPairs fills a finish time from the right', () => {
   assert.deepEqual(toPairs('4500', 'time'), ['00', '45', '00']);
 });

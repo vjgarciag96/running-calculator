@@ -5,12 +5,24 @@ export type Result<T, E> = { ok: true; value: T } | { ok: false; error: E };
 
 export type ParseError = 'empty' | 'out-of-range';
 
-/** How many digits a box holds: hh mm ss for a finish time, mm ss for a pace. */
-export const MAX_DIGITS: Record<Goal['kind'], number> = { time: 6, pace: 4 };
+/** What a box holds: a finish time or a pace, or a distance on the distance page. */
+export type BoxKind = Goal['kind'] | 'distance';
 
-/** What a box's field may hold: only digits, the first ones that fit. '4:30' → '430'. */
-export function keepDigits(text: string, kind: Goal['kind']): string {
-  return text.replace(/\D/g, '').slice(0, MAX_DIGITS[kind]);
+/** How many digits a box holds: hh mm ss for a time, mm ss for a pace, ddd dd for a distance. */
+export const MAX_DIGITS: Record<BoxKind, number> = { time: 6, pace: 4, distance: 5 };
+
+/**
+ * What a box's field may hold: only digits, the first ones that fit. '4:30' → '430'. A distance
+ * with a '.' or ',' is km, its decimals cut or padded to 2: '42.195' → '4219', '13,5' → '1350'.
+ */
+export function keepDigits(text: string, kind: BoxKind): string {
+  const kept = kind === 'distance'
+    ? text.replace(
+      /[.,]([^.,]*)$/,
+      (_, decimals) => (decimals.replace(/\D/g, '') + '00').slice(0, 2),
+    )
+    : text;
+  return kept.replace(/\D/g, '').slice(0, MAX_DIGITS[kind]);
 }
 
 /**
@@ -22,16 +34,18 @@ export function toPairs(digits: string, kind: Goal['kind']): string[] {
 }
 
 /**
- * Seconds → the digits a user would type, rounded to the nearest second, without leading zeros:
- * 300 as a pace → '500', 3000 as a time → '5000'. '' when it rounds to 0 or doesn't fit the box
- * (a pace of 100:00 or more).
+ * A time or pace in seconds, or a distance in hundredths of a km → the digits a user would type,
+ * rounded to a whole second or hundredth, without leading zeros: 300 as a pace → '500', 3000 as a
+ * time → '5000', 1304 as a distance → '1304'. '' when it rounds to 0 or doesn't fit the box (a
+ * pace of 100:00 or more, a distance of 1000 km or more).
  */
-export function toDigits(seconds: number, kind: Goal['kind']): string {
-  const total = Math.round(seconds);
+export function toDigits(value: number, kind: BoxKind): string {
+  const total = Math.round(value);
   const minutes = Math.floor(total / 60);
-  const number =
-    (kind === 'time' ? Math.floor(minutes / 60) * 10000 + (minutes % 60) * 100 : minutes * 100)
-    + total % 60;
+  const number = kind === 'distance'
+    ? total
+    : (kind === 'time' ? Math.floor(minutes / 60) * 10000 + (minutes % 60) * 100 : minutes * 100)
+      + total % 60;
   const digits = String(number);
   return number > 0 && digits.length <= MAX_DIGITS[kind] ? digits : '';
 }

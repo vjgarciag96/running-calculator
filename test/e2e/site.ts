@@ -6,7 +6,7 @@ import type { AddressInfo } from 'node:net';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Browser, Page } from 'playwright';
-import type { Goal } from '../../src/pace.ts';
+import type { BoxKind } from '../../src/format.ts';
 
 export interface Site {
   origin: string;
@@ -109,16 +109,17 @@ export async function compose(page: Page, updates: string[], commit?: string): P
 }
 
 /**
- * The digits a box shows, as the user reads them: '00:45:00', or '04:30' for a pace. `box` is the
- * field's id, as for boxHighlighted.
+ * The digits a box shows, as the user reads them, with the separators the page draws between
+ * them: '00:45:00', '04:30' for a pace, or '012.00' for a distance ('012,00' in Spanish). `box` is
+ * the field's id, as for boxHighlighted.
  */
 export async function boxText(page: Page, box: string = 'time'): Promise<string> {
-  const pairs = await page.locator(`.clock:has(#${box}) .pair > :first-child`).allTextContents();
-  return pairs.join(':');
+  const parts = page.locator(`.clock:has(#${box}) :is(.pair > :first-child, .colon)`);
+  return (await parts.allTextContents()).join('');
 }
 
 /** The tag over a box: "Your goal" or "Calculated". */
-export async function tagText(page: Page, kind: Goal['kind']): Promise<string | null> {
+export async function tagText(page: Page, kind: BoxKind): Promise<string | null> {
   return page.locator(`#${kind}-tag`).textContent();
 }
 

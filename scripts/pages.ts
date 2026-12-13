@@ -23,7 +23,7 @@ const HUB_PRESET: PresetId = '10k';
 
 export type Tool = 'pace' | 'distance';
 
-// Each tool's template and its page in each language, which templates link to as href="{tool}".
+// Each tool's template, and its page in each language, which templates link to as href="{tool}".
 // The pace tool's page is its language's hub.
 const TOOLS: Record<Tool, { file: string; paths: Record<Locale, string> }> = {
   pace: { file: 'page.html', paths: { en: 'en/', es: 'es/' } },
@@ -68,11 +68,15 @@ export function page(
   return fillText(html, text);
 }
 
-/** The strings for every data-t: the locale's, with the page's own title, heading and description. */
+/**
+ * The strings for every data-t: the locale's shared labels and script strings, with the tool's own
+ * text, or a distance page's own title and heading.
+ */
 function localeText(locale: Locale, { tool, preset }: PageId): Record<string, string> {
   const copy = COPY[locale];
   const distance = preset && copy.distances[preset];
   return {
+    ...copy.labels,
     ...STRINGS[locale],
     ...copy.tools[tool],
     ...(distance && {
