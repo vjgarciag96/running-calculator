@@ -315,6 +315,16 @@ for (const type of [chromium, webkit]) {
       });
     });
 
+    test('a row on a 360 px screen keeps its height when its time goes blank', async () => {
+      await page.setViewportSize({ width: 360, height: 800 });
+      const row = page.locator('#segments li').nth(1);
+      const timed = (await row.boundingBox())!.height;
+
+      await km(page, 2).fill('');
+
+      assert.equal((await row.boundingBox())!.height, timed);
+    });
+
     test('typing a cleared distance back restores the totals', async () => {
       await km(page, 2).fill('');
 

@@ -360,8 +360,8 @@ output span + span {
   list-style: none;
 }
 
-/* The name and remove button (last, for the keyboard) on a line, then the distance, pace and
-   time, which wrap on narrow screens. */
+/* The name and remove button (last, for the keyboard) on a line, then the rest, which wraps on
+   narrow screens. */
 #segments li {
   display: flex;
   flex-wrap: wrap;
@@ -426,8 +426,11 @@ button:disabled {
 }
 
 #segments output {
+  min-width: 3em;
+  min-height: 1lh;
   margin-left: auto;
   font-size: 17px;
+  text-align: end;
 }
 
 dl {
