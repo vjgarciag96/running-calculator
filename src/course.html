@@ -8,6 +8,11 @@
   <meta name="color-scheme" content="light dark">
   <link rel="icon" href="../../icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../../styles.css">
+  <link rel="stylesheet" href="../../course.css">
+  <script type="module" src="../../course-app.js"></script>
+  <link rel="modulepreload" href="../../boxes.js">
+  <link rel="modulepreload" href="../../course.js">
+  <link rel="modulepreload" href="../../format.js">
 </head>
 <body>
   <header>
@@ -45,6 +50,23 @@
         </div>
         <p id="hint" class="help" data-t="hint">Choose the GPX file of your race course, then set your goal finish time.</p>
         <p class="help" data-t="privacy">The file stays on your device: it is read in your browser and never uploaded.</p>
+      </div>
+    </section>
+    <section id="summary" class="card" hidden>
+      <ul class="summary">
+        <li><span data-t="distance">Distance</span> <b><span></span> <span data-t="km">km</span></b></li>
+        <li><span data-t="ascent">Ascent</span> <b><span></span> m</b></li>
+        <li><span data-t="descent">Descent</span> <b><span></span> m</b></li>
+        <li><span data-t="average">Average pace</span> <b><span></span> <span data-t="perKm">/km</span></b></li>
+      </ul>
+    </section>
+    <section id="splits-card" class="card splits" hidden>
+      <div class="head"><h2 id="splits" data-t="splits">Splits</h2><span data-t="adjusted">Adjusted for elevation</span></div>
+      <div class="wide" role="region" aria-labelledby="splits" tabindex="0">
+        <table aria-labelledby="splits">
+          <thead><tr><th scope="col" data-t="km">km</th><th scope="col" data-t="pace">Pace</th><th scope="col" data-t="total">Total</th><th scope="col" data-t="elevation">Elev. (m)</th></tr></thead>
+          <tbody></tbody>
+        </table>
       </div>
     </section>
   </main>
