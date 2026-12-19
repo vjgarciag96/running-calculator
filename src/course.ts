@@ -6,6 +6,13 @@ import type { Meters, Seconds, SecondsPerKm, Split } from './pace.ts';
 /** Files over 10 MiB aren't read. */
 export const MAX_BYTES = 10 * 1024 * 1024;
 
+/**
+ * Why a file gives no course: the page's checks on the file, then what is in it. Each has its
+ * message in the page, whose id is the error.
+ */
+export const COURSE_ERRORS = ['tooLarge', 'unreadable', 'noRoute', 'noElevation'] as const;
+export type CourseError = (typeof COURSE_ERRORS)[number];
+
 /** A trkpt or rtept as found in the file: its attributes and <ele> text, or null. */
 export interface RawPoint {
   lat: string | null;
@@ -13,7 +20,7 @@ export interface RawPoint {
   ele: string | null;
 }
 
-export interface GpxPoint {
+interface GpxPoint {
   lat: number;
   lon: number;
   ele?: number;
@@ -31,11 +38,7 @@ export interface Course {
   samples: readonly Sample[];
   ascent: number;
   descent: number;
-  low: number;
-  high: number;
 }
-
-export type CourseError = 'tooLarge' | 'unreadable' | 'noRoute' | 'noElevation';
 
 export interface CourseSplit extends Split {
   secondsPerKm: SecondsPerKm;
@@ -46,13 +49,23 @@ export interface CourseSplit extends Split {
 const EARTH_RADIUS = 6371000;
 const SAMPLE_METERS = 100;
 const METERS_PER_MILE = 1609.344;
+// 99:59:59, the most the time box holds.
+const LONGEST_TIME = 99 * 3600 + 59 * 60 + 59;
+
+/** The course along the points found in a GPX file. */
+export function readCourse(
+  found: { trkpt: readonly RawPoint[]; rtept: readonly RawPoint[] },
+): Result<Course, 'noRoute' | 'noElevation'> {
+  const points = readPoints(found);
+  return points.ok ? measure(points.value) : points;
+}
 
 /**
  * The track points, from every track and segment in order, when any is usable, else the route
  * points. A point with a missing, non-numeric or out-of-range coordinate is skipped, and an empty
  * or non-numeric elevation is missing.
  */
-export function readPoints(
+function readPoints(
   found: { trkpt: readonly RawPoint[]; rtept: readonly RawPoint[] },
 ): Result<GpxPoint[], 'noRoute'> {
   const track = found.trkpt.flatMap(usable);
@@ -70,7 +83,7 @@ function usable(point: RawPoint): GpxPoint[] {
   return [Number.isFinite(ele) ? { lat, lon, ele } : { lat, lon }];
 }
 
-// Number() reads '' and null as 0, which would put a point on the equator.
+// Number() reads '', blanks and null as 0, which would put a point on the equator.
 function number(text: string | null): number {
   return text?.trim() ? Number(text) : NaN;
 }
@@ -80,7 +93,7 @@ function number(text: string | null): number {
  * distance between the points that have one and held flat beyond the first and last of them.
  * Sampling at a fixed spacing counts a gentle climb however densely it was recorded.
  */
-export function measure(points: readonly GpxPoint[]): Result<Course, 'noRoute' | 'noElevation'> {
+function measure(points: readonly GpxPoint[]): Result<Course, 'noRoute' | 'noElevation'> {
   let meters = 0;
   const known: Sample[] = [];
   points.forEach((point, i) => {
@@ -115,18 +128,7 @@ export function measure(points: readonly GpxPoint[]): Result<Course, 'noRoute' |
     ascent += Math.max(change, 0);
     descent -= Math.min(change, 0);
   }
-  const elevations = samples.map(({ ele }) => ele);
-  return {
-    ok: true,
-    value: {
-      meters: meters as Meters,
-      samples,
-      ascent,
-      descent,
-      low: Math.min(...elevations),
-      high: Math.max(...elevations),
-    },
-  };
+  return { ok: true, value: { meters: meters as Meters, samples, ascent, descent } };
 }
 
 // `a` is the last known elevation before `at`, or the first one, and `b` the one after it, if any.
@@ -146,9 +148,13 @@ function distance(a: GpxPoint, b: GpxPoint): number {
   return 2 * EARTH_RADIUS * Math.asin(Math.sqrt(h));
 }
 
-/** The course at 5:00/km, rounded to the minute, and at least one: 3000 m → 900 s. */
+/**
+ * The course at 5:00/km, rounded to the minute: 3000 m → 900 s. At least a minute, and at most
+ * what the time box holds, 99:59:59, so the box is never left empty.
+ */
 export function startingSeconds(meters: Meters): Seconds {
-  return (Math.max(1, Math.round(meters / 200)) * 60) as Seconds;
+  const seconds = Math.max(1, Math.round(meters / 200)) * 60;
+  return Math.min(seconds, LONGEST_TIME) as Seconds;
 }
 
 /**
@@ -174,31 +180,28 @@ export function plan(course: Course, goal: Seconds): CourseSplit[] {
   ends.push(meters);
 
   const splits: CourseSplit[] = [];
-  let done = 0;
-  let start = samples[0];
-  let row = 0;
-  weights.forEach((weight, i) => {
-    const end = samples[i + 1];
-    done += weight;
-    if (end.at < ends[row]) {
-      return;
+  let weightSoFar = 0;
+  let splitStart = samples[0];
+  for (let i = 0; i < weights.length; i++) {
+    weightSoFar += weights[i];
+    const sample = samples[i + 1];
+    if (sample.at < ends[splits.length]) {
+      continue;
     }
     // A share of the goal, not a sum of seconds, so the last one is the goal exactly.
-    const cumulativeSeconds = (goal * done) / total;
-    const previous = splits.at(-1);
-    const length = end.at - start.at;
-    const seconds = cumulativeSeconds - (previous?.cumulativeSeconds ?? 0);
+    const cumulativeSeconds = (goal * weightSoFar) / total;
+    const seconds = cumulativeSeconds - (splits.at(-1)?.cumulativeSeconds ?? 0);
+    const length = sample.at - splitStart.at;
     splits.push({
       meters: length as Meters,
       seconds: seconds as Seconds,
-      cumulativeMeters: end.at as Meters,
+      cumulativeMeters: sample.at as Meters,
       cumulativeSeconds: cumulativeSeconds as Seconds,
       secondsPerKm: ((seconds * 1000) / length) as SecondsPerKm,
-      climb: end.ele - start.ele,
+      climb: sample.ele - splitStart.ele,
     });
-    start = end;
-    row++;
-  });
+    splitStart = sample;
+  }
   return splits;
 }
 

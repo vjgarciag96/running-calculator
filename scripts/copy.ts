@@ -1,6 +1,7 @@
 // The text only the build fills in, by locale: the labels the pages share, each tool's page's and
-// each distance page's own text, and the distance and course tools' own labels. None of it ships to the
-// browser, and the tab title stays the page's after a switch.
+// each distance page's own text, and the distance and course tools' own labels. None of it ships
+// to the browser, and the tab title stays the page's after a switch.
+import type { CourseError } from '../src/course.ts';
 import type { PresetId } from '../src/pace.ts';
 import type { Locale } from '../src/strings.ts';
 
@@ -33,16 +34,15 @@ interface DistanceToolCopy extends ToolCopy {
   sessionHelp: string;
 }
 
-/** The course tool's own text, over the locale's strings, for its data-t keys. */
-interface CourseToolCopy extends ToolCopy {
+/**
+ * The course tool's own text, over the locale's strings, for its data-t keys, with a message for
+ * each reason a file gives no course.
+ */
+interface CourseToolCopy extends ToolCopy, Record<CourseError, string> {
   fileLabel: string;
   hint: string;
   /** Says the file never leaves the device. */
   privacy: string;
-  tooLarge: string;
-  unreadable: string;
-  noRoute: string;
-  noElevation: string;
   ascent: string;
   descent: string;
   average: string;

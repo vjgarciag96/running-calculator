@@ -9,6 +9,8 @@ import { boxHighlighted, boxText, openPage, serveSite, type Site } from './site.
 const HILL: Profile = [[0, 100], [1, 100], [2, 150], [3, 100]];
 // A flat 2.5 km.
 const FLAT: Profile = [[0, 100], [2.5, 100]];
+// A course that climbs 50 m and comes down only 30 m.
+const RISE: Profile = [[0, 100], [1, 150], [2, 120]];
 
 // The hill's splits at 15:00: km, pace, total and net elevation.
 const HILL_SPLITS = [
@@ -150,6 +152,27 @@ for (const type of [chromium, webkit]) {
       assert.deepEqual(await summary(page), ['3.00 km', '50 m', '50 m', '5:00 /km']);
     });
 
+    test('a course that ends higher sums up its 50 m of ascent and 30 m of descent apart', async () => {
+      await load(page, RISE, '2');
+
+      assert.deepEqual(await summary(page), ['2.00 km', '50 m', '30 m', '5:00 /km']);
+    });
+
+    test('a course measuring 2.503 km ends its splits on 2.5, to the nearest 10 m', async () => {
+      await load(page, [[0, 100], [2.503, 100]], '2.5');
+
+      assert.deepEqual((await splits(page)).at(-1), ['2.5', '5:12', '13:00', '0']);
+    });
+
+    test('a course too long for the time box at 5:00/km fills it with 99:59:59', async () => {
+      await load(page, [[0, 100], [1300, 100]], '1,300', { spacing: 100000 });
+
+      assert.deepEqual(
+        { time: await boxText(page), summary: await summary(page) },
+        { time: '99:59:59', summary: ['1,300.00 km', '0 m', '0 m', '4:37 /km'] },
+      );
+    });
+
     test('a flat 2.5 km at 12:30 ends on a partial km at 5:00', async () => {
       await load(page, FLAT, '2.5');
 
@@ -252,11 +275,13 @@ for (const type of [chromium, webkit]) {
         {
           message: await page.locator('#message').innerText(),
           invalid: await page.locator('#time').getAttribute('aria-invalid'),
+          summary: await page.locator('#summary').isVisible(),
           splits: await splits(page),
         },
         {
           message: 'Minutes and seconds go up to 59, and the time must be above 0.',
           invalid: 'true',
+          summary: false,
           splits: [],
         },
       );

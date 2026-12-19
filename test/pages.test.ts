@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { page, robots, rootPage, sitemap, toolTemplate } from '../scripts/pages.ts';
+import { COURSE_ERRORS } from '../src/course.ts';
 
 // The templates the build uses, so a test fails when the build pairs a tool with the wrong one.
 const template = toolTemplate('pace');
@@ -659,6 +660,14 @@ test('the Spanish course tool writes in its file messages, hidden until the scri
     'Este archivo GPX no tiene un recorrido que seguir.',
     'Este archivo GPX no tiene altitud, así que no se puede ajustar el ritmo.',
   ]);
+});
+
+test('the course tool has a message for each reason a file gives no course, with its id', () => {
+  const ids = [...courseTemplate.matchAll(/<p id="(\w+)" hidden data-t="\1">/g)].map(([, id]) =>
+    id
+  );
+
+  assert.deepEqual(ids, [...COURSE_ERRORS]);
 });
 
 test('the Spanish course tool writes in the time message, hidden until the time is out of range', () => {

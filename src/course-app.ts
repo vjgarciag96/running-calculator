@@ -1,17 +1,24 @@
 import { clockSpoken, syncSelection, wireBoxes } from './boxes.ts';
 import {
   type Course,
+  COURSE_ERRORS,
   type CourseError,
   type CourseSplit,
   formatClimb,
   MAX_BYTES,
-  measure,
   plan,
   type RawPoint,
-  readPoints,
+  readCourse,
   startingSeconds,
 } from './course.ts';
-import { formatDuration, formatKm, parseDuration, type Result, toDigits } from './format.ts';
+import {
+  formatDistance,
+  formatDuration,
+  formatKm,
+  parseDuration,
+  type Result,
+  toDigits,
+} from './format.ts';
 import type { Meters, Seconds } from './pace.ts';
 import type { Locale } from './strings.ts';
 
@@ -20,7 +27,6 @@ import type { Locale } from './strings.ts';
 const locale = document.documentElement.lang as Locale;
 
 const picker = document.getElementById('file') as HTMLInputElement;
-const fileMessages = document.querySelectorAll<HTMLElement>('#file-message p');
 const outOfRange = document.querySelector<HTMLElement>('#message span')!;
 const summary = document.getElementById('summary')!;
 const splitsCard = document.getElementById('splits-card')!;
@@ -46,8 +52,8 @@ picker.addEventListener('change', async () => {
     return;
   }
   const loaded = await load(file);
-  for (const message of fileMessages) {
-    message.hidden = loaded.ok || message.id !== loaded.error;
+  for (const error of COURSE_ERRORS) {
+    document.getElementById(error)!.hidden = loaded.ok || error !== loaded.error;
   }
   course = loaded.ok ? loaded.value : undefined;
   if (course && !typed) {
@@ -71,8 +77,7 @@ async function load(file: File): Promise<Result<Course, CourseError>> {
   ) {
     return { ok: false, error: 'unreadable' };
   }
-  const read = readPoints({ trkpt: found(doc, 'trkpt'), rtept: found(doc, 'rtept') });
-  return read.ok ? measure(read.value) : read;
+  return readCourse({ trkpt: found(doc, 'trkpt'), rtept: found(doc, 'rtept') });
 }
 
 // In any namespace, or none, so prefixed and unprefixed files read the same.
@@ -98,16 +103,15 @@ function refresh(): void {
 }
 
 function render(course: Course, goal: Seconds): void {
-  const values = [
-    new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-      .format(course.meters / 1000),
-    Math.round(course.ascent),
-    Math.round(course.descent),
-    formatDuration((goal * 1000) / course.meters),
-  ];
-  document.querySelectorAll('.summary b > :first-child').forEach((cell, i) => {
-    cell.textContent = String(values[i]);
-  });
+  const values = {
+    distance: formatDistance(course.meters / 10, locale),
+    ascent: Math.round(course.ascent),
+    descent: Math.round(course.descent),
+    pace: formatDuration((goal * 1000) / course.meters),
+  };
+  for (const [name, value] of Object.entries(values)) {
+    document.getElementById(`course-${name}`)!.textContent = String(value);
+  }
   splits.replaceChildren(...plan(course, goal).map(row));
 }
 

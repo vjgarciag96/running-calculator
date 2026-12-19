@@ -1,6 +1,6 @@
 // Courses for the tests: straight lines north along the prime meridian, so each one's length is
 // exactly what its profile says and its climbs are where the profile puts them.
-import type { GpxPoint } from '../src/course.ts';
+import type { RawPoint } from '../src/course.ts';
 
 /** Degrees of latitude in a metre, on the sphere the page measures on. */
 const DEGREES_PER_METER = 180 / Math.PI / 6371000;
@@ -10,15 +10,19 @@ export type Profile = readonly (readonly [number, number])[];
 
 /**
  * A point every `spacing` metres from the profile's start to its end, and at the end, each at the
- * elevation interpolated between the corners: [[0, 100], [1, 100], [2, 150], [3, 100]] is a flat
- * km, a 50 m climb and a 50 m descent.
+ * elevation interpolated between the corners, as a GPX file writes them: [[0, 100], [1, 100],
+ * [2, 150], [3, 100]] is a flat km, a 50 m climb and a 50 m descent.
  */
-export function line(profile: Profile, spacing = 1000): GpxPoint[] {
+export function line(profile: Profile, spacing = 1000): RawPoint[] {
   const end = profile.at(-1)![0] * 1000;
-  const points: GpxPoint[] = [];
+  const points: RawPoint[] = [];
   for (let at = 0; at < end + spacing; at += spacing) {
     const meters = Math.min(at, end);
-    points.push({ lat: meters * DEGREES_PER_METER, lon: 0, ele: elevation(profile, meters) });
+    points.push({
+      lat: String(meters * DEGREES_PER_METER),
+      lon: '0',
+      ele: String(elevation(profile, meters)),
+    });
   }
   return points;
 }
