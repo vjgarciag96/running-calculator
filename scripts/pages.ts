@@ -21,13 +21,14 @@ const GOALS: Record<PresetId, string> = {
 // The distance the hub opens on, as the calculator did before each distance had its own page.
 const HUB_PRESET: PresetId = '10k';
 
-export type Tool = 'pace' | 'distance';
+export type Tool = 'pace' | 'distance' | 'course';
 
 // Each tool's template, and its page in each language, which templates link to as href="{tool}".
 // The pace tool's page is its language's hub.
 const TOOLS: Record<Tool, { file: string; paths: Record<Locale, string> }> = {
   pace: { file: 'page.html', paths: { en: 'en/', es: 'es/' } },
   distance: { file: 'distance.html', paths: { en: 'en/distance/', es: 'es/distancia/' } },
+  course: { file: 'course.html', paths: { en: 'en/course/', es: 'es/recorrido/' } },
 };
 
 /** A page the build writes in each language: a tool's, or the pace tool's for one distance. */
@@ -40,6 +41,7 @@ const PAGES: PageId[] = [
   { tool: 'pace' },
   ...PRESETS.map((preset): PageId => ({ tool: 'pace', preset })),
   { tool: 'distance' },
+  { tool: 'course' },
 ];
 
 /** The tool's template from src/. */
@@ -213,12 +215,12 @@ export function robots(origin: string): string {
 // only written when the build knows the site's origin, from SITE_URL. A page's alternates are the
 // same page in each language. A distance page's default is the English one, and the hubs' default
 // is the root, which picks the language. Visitors whose language has no page are sent from / to
-// the hub, so the distance tool names no default.
+// the hub, so the other tools name no default.
 function alternates(origin: string | undefined, canonical: string, id: PageId): string {
   if (origin === undefined) {
     return '';
   }
-  const fallback = id.tool === 'distance' ? undefined : id.preset ? path('en', id) : '';
+  const fallback = id.tool !== 'pace' ? undefined : id.preset ? path('en', id) : '';
   const links = [
     `<link rel="canonical" href="${origin}/${canonical}">`,
     ...LOCALES.map((locale) =>

@@ -1,5 +1,5 @@
 // The text only the build fills in, by locale: the labels the pages share, each tool's page's and
-// each distance page's own text, and the distance tool's own labels. None of it ships to the
+// each distance page's own text, and the distance and course tools' own labels. None of it ships to the
 // browser, and the tab title stays the page's after a switch.
 import type { PresetId } from '../src/pace.ts';
 import type { Locale } from '../src/strings.ts';
@@ -33,11 +33,31 @@ interface DistanceToolCopy extends ToolCopy {
   sessionHelp: string;
 }
 
+/** The course tool's own text, over the locale's strings, for its data-t keys. */
+interface CourseToolCopy extends ToolCopy {
+  fileLabel: string;
+  hint: string;
+  /** Says the file never leaves the device. */
+  privacy: string;
+  tooLarge: string;
+  unreadable: string;
+  noRoute: string;
+  noElevation: string;
+  ascent: string;
+  descent: string;
+  average: string;
+  /** Beside the splits' heading. */
+  adjusted: string;
+  /** The splits' column of net elevation change. */
+  elevation: string;
+}
+
 /** The labels the pages share, filled in for their data-t keys. `en` defines the keys. */
 const enLabels = {
   calculator: 'Calculator',
   pace: 'Pace',
   distance: 'Distance',
+  course: 'Course',
   '5k': '5K',
   '10k': '10K',
   half: 'Half',
@@ -55,7 +75,7 @@ const enLabels = {
 
 export const COPY: Record<Locale, {
   labels: Record<keyof typeof enLabels, string>;
-  tools: { pace: ToolCopy; distance: DistanceToolCopy };
+  tools: { pace: ToolCopy; distance: DistanceToolCopy; course: CourseToolCopy };
   /** Follows a distance's title in its page's heading. */
   headingSuffix: string;
   distances: Record<PresetId, DistanceCopy>;
@@ -84,6 +104,25 @@ export const COPY: Record<Locale, {
         session: 'Session',
         addSegment: 'Add segment',
         sessionHelp: 'Estimate at an even pace in each segment.',
+      },
+      course: {
+        title: 'Course pace calculator',
+        heading:
+          'Course pace calculator: 1 km splits adjusted for the climbs and descents of a GPX course',
+        description:
+          'Goal pace for each km of a race course from its GPX file, adjusted for its climbs and descents.',
+        fileLabel: 'Course (GPX file)',
+        hint: 'Choose the GPX file of your race course, then set your goal finish time.',
+        privacy: 'The file stays on your device: it is read in your browser and never uploaded.',
+        tooLarge: 'This file is too large.',
+        unreadable: "This file isn't a GPX file we can read.",
+        noRoute: 'This GPX file has no route to follow.',
+        noElevation: "This GPX file has no elevation, so it can't adjust the pace.",
+        ascent: 'Ascent',
+        descent: 'Descent',
+        average: 'Average pace',
+        adjusted: 'Adjusted for elevation',
+        elevation: 'Elev. (m)',
       },
     },
     headingSuffix: 'finish time and 1 km splits',
@@ -119,6 +158,7 @@ export const COPY: Record<Locale, {
       calculator: 'Calculadora',
       pace: 'Ritmo',
       distance: 'Distancia',
+      course: 'Recorrido',
       '5k': '5K',
       '10k': '10K',
       half: 'Media maratón',
@@ -155,6 +195,25 @@ export const COPY: Record<Locale, {
         session: 'Sesión',
         addSegment: 'Añadir tramo',
         sessionHelp: 'Estimación a ritmo constante en cada tramo.',
+      },
+      course: {
+        title: 'Calculadora de ritmo por recorrido',
+        heading:
+          'Calculadora de ritmo por recorrido: parciales de 1 km ajustados a las subidas y bajadas de un recorrido GPX',
+        description:
+          'Ritmo objetivo para cada km del recorrido de una carrera a partir de su archivo GPX, ajustado a sus subidas y bajadas.',
+        fileLabel: 'Recorrido (archivo GPX)',
+        hint: 'Elige el archivo GPX del recorrido de tu carrera y pon tu tiempo final objetivo.',
+        privacy: 'El archivo no sale de tu dispositivo: se lee en tu navegador y nunca se sube.',
+        tooLarge: 'Este archivo es demasiado grande.',
+        unreadable: 'Este archivo no es un archivo GPX que podamos leer.',
+        noRoute: 'Este archivo GPX no tiene un recorrido que seguir.',
+        noElevation: 'Este archivo GPX no tiene altitud, así que no se puede ajustar el ritmo.',
+        ascent: 'Desnivel positivo',
+        descent: 'Desnivel negativo',
+        average: 'Ritmo medio',
+        adjusted: 'Ajustado al desnivel',
+        elevation: 'Desnivel (m)',
       },
     },
     headingSuffix: 'tiempo final y parciales de 1 km',

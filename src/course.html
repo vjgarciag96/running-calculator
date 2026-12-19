@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-t="title">Course pace calculator</title>
+  <meta name="description" content="">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="../../icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../styles.css">
+</head>
+<body>
+  <header>
+    <a class="brand" href="../" lang="en"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M10 2h4"/></svg>Running tools</a>
+    <nav><a href="{pace}" data-t="pace">Pace</a><a href="{distance}" data-t="distance">Distance</a><a href="./" aria-current="page" data-t="course">Course</a></nav>
+  </header>
+  <main class="single">
+    <h1 class="sr" data-t="heading">Course pace calculator: 1 km splits adjusted for the climbs and descents of a GPX course</h1>
+    <section class="card" aria-labelledby="calculator">
+      <h2 id="calculator" class="sr" data-t="calculator">Calculator</h2>
+      <div class="boxes">
+        <div class="file">
+          <label for="file" data-t="fileLabel">Course (GPX file)</label>
+          <input id="file" type="file" aria-describedby="file-message hint">
+          <div id="file-message" aria-live="polite">
+            <p id="tooLarge" hidden data-t="tooLarge">This file is too large.</p>
+            <p id="unreadable" hidden data-t="unreadable">This file isn't a GPX file we can read.</p>
+            <p id="noRoute" hidden data-t="noRoute">This GPX file has no route to follow.</p>
+            <p id="noElevation" hidden data-t="noElevation">This GPX file has no elevation, so it can't adjust the pace.</p>
+          </div>
+        </div>
+        <div class="box">
+          <div class="row"><label for="time" data-t="timeField">Finish time</label></div>
+          <div class="clock">
+            <div class="pairs" aria-hidden="true">
+              <span class="pair"><span><span class="zeros"></span><span></span></span><small>hh</small></span><span class="colon">:</span>
+              <span class="pair"><span><span class="zeros"></span><span></span></span><small>mm</small></span><span class="colon">:</span>
+              <span class="pair"><span><span class="zeros"></span><span></span></span><small>ss</small></span>
+              <span class="caret"></span>
+            </div>
+            <input id="time" name="time" value="" inputmode="numeric" enterkeyhint="done" autocomplete="off" aria-describedby="time-value message">
+          </div>
+          <span id="time-value" class="sr"></span>
+          <p id="message"><span hidden data-t="out-of-range">Minutes and seconds go up to 59, and the time must be above 0.</span></p>
+        </div>
+        <p id="hint" class="help" data-t="hint">Choose the GPX file of your race course, then set your goal finish time.</p>
+        <p class="help" data-t="privacy">The file stays on your device: it is read in your browser and never uploaded.</p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
