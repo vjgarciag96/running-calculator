@@ -3,7 +3,6 @@ import {
   DEFAULT_SESSION,
   distanceSpoken,
   edit,
-  formatDistance,
   INITIAL,
   KINDS,
   MAX_SEGMENTS,
@@ -12,7 +11,7 @@ import {
   solve,
   solveSession,
 } from './distance.ts';
-import { type BoxKind, formatDuration } from './format.ts';
+import { type BoxKind, formatDistance, formatDuration } from './format.ts';
 import { type Locale, STRINGS } from './strings.ts';
 
 // The build writes one page per language, with its text already in place.

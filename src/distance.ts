@@ -1,5 +1,6 @@
 import {
   type BoxKind,
+  formatDistance,
   parseDuration,
   type ParseError,
   parsePace,
@@ -134,15 +135,6 @@ export function distanceFor(seconds: Seconds, secondsPerKm: SecondsPerKm): numbe
   // Both are whole numbers, so a quotient that isn't whole is at least 1/5999 from the next
   // one, far more than float error, and flooring it never loses 10 m.
   return Math.floor((seconds * 100) / secondsPerKm);
-}
-
-/**
- * Always 2 decimals, grouped as the locale groups: 1304 → '13.04' / '13,04';
- * 35999900 → '359,999.00' / '359.999,00'. Spanish leaves 4-digit integers ungrouped.
- */
-export function formatDistance(hundredths: number, locale: Locale): string {
-  return new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-    .format(hundredths / 100);
 }
 
 /** What a screen reader hears for a distance box's digits: '13.04 km' / '13,04 km', or ''. */

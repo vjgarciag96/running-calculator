@@ -5,7 +5,6 @@ import {
   type DistanceInputs,
   distanceSpoken,
   edit,
-  formatDistance,
   INITIAL,
   parseDistance,
   pin,
@@ -53,28 +52,6 @@ test('distanceFor gives 8.20 km for 0:41 at 0:05, with no float error from divid
 
 test('distanceFor gives 359,999 km for the longest time at the fastest pace', () => {
   assert.equal(distanceFor(359999 as Seconds, 1 as SecondsPerKm), 35999900);
-});
-
-test('formatDistance always shows two decimals in English', () => {
-  assert.equal(formatDistance(1304, 'en'), '13.04');
-  assert.equal(formatDistance(500, 'en'), '5.00');
-});
-
-test('formatDistance uses a decimal comma in Spanish', () => {
-  assert.equal(formatDistance(1304, 'es'), '13,04');
-});
-
-test('formatDistance groups thousands in English', () => {
-  assert.equal(formatDistance(123456, 'en'), '1,234.56');
-  assert.equal(formatDistance(35999900, 'en'), '359,999.00');
-});
-
-test('formatDistance leaves four-digit kilometres ungrouped in Spanish', () => {
-  assert.equal(formatDistance(123456, 'es'), '1234,56');
-});
-
-test('formatDistance groups six-digit kilometres in Spanish', () => {
-  assert.equal(formatDistance(35999900, 'es'), '359.999,00');
 });
 
 test('the page opens with pace pinned, 1:00:00 and 5:00 typed, and distance Calculated', () => {

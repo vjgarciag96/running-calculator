@@ -88,3 +88,12 @@ export function formatKm(meters: Meters, locale: Locale): string {
   // Four decimals is 0.1 m, so every preset distance shows exactly instead of looking rounded off.
   return new Intl.NumberFormat(locale, { maximumFractionDigits: 4 }).format(meters / 1000);
 }
+
+/**
+ * Always 2 decimals, grouped as the locale groups: 1304 → '13.04' / '13,04';
+ * 35999900 → '359,999.00' / '359.999,00'. Spanish leaves 4-digit integers ungrouped.
+ */
+export function formatDistance(hundredths: number, locale: Locale): string {
+  return new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    .format(hundredths / 100);
+}
