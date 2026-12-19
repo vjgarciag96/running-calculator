@@ -1,0 +1,51 @@
+/* The course page's own parts, so the other pages don't load them. */
+
+/* .splits is a flex column on wide screens, which would show it before there is a course. */
+.card[hidden] {
+  display: none;
+}
+
+.file label {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.file input {
+  max-width: 100%;
+  font: inherit;
+}
+
+#file-message p {
+  margin: 8px 0 0;
+  color: var(--accent);
+  font-size: 13px;
+}
+
+#message span:not([hidden]) {
+  display: block;
+  margin-top: 8px;
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.summary li > span {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.summary b {
+  font-size: 20px;
+}
+
+/* A long course's table scrolls sideways on a narrow screen rather than the page. */
+.wide {
+  overflow-x: auto;
+}

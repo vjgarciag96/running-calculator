@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  formatDistance,
   formatDuration,
   formatKm,
   keepDigits,
@@ -167,4 +168,26 @@ test('formatKm uses the decimal separator of the locale', () => {
   assert.equal(formatKm(1000 as Meters, 'es'), '1');
   assert.equal(formatKm(21097.5 as Meters, 'es'), '21,0975');
   assert.equal(formatKm(42195 as Meters, 'es'), '42,195');
+});
+
+test('formatDistance always shows two decimals in English', () => {
+  assert.equal(formatDistance(1304, 'en'), '13.04');
+  assert.equal(formatDistance(500, 'en'), '5.00');
+});
+
+test('formatDistance uses a decimal comma in Spanish', () => {
+  assert.equal(formatDistance(1304, 'es'), '13,04');
+});
+
+test('formatDistance groups thousands in English', () => {
+  assert.equal(formatDistance(123456, 'en'), '1,234.56');
+  assert.equal(formatDistance(35999900, 'en'), '359,999.00');
+});
+
+test('formatDistance leaves four-digit kilometres ungrouped in Spanish', () => {
+  assert.equal(formatDistance(123456, 'es'), '1234,56');
+});
+
+test('formatDistance groups six-digit kilometres in Spanish', () => {
+  assert.equal(formatDistance(35999900, 'es'), '359.999,00');
 });

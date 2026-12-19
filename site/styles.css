@@ -87,6 +87,22 @@ nav a[aria-current='page'] {
   font-weight: 600;
 }
 
+/* Three tools don't fit beside the brand on a phone otherwise; if they still don't, the nav wraps. */
+@media (width < 420px) {
+  header {
+    flex-wrap: wrap;
+  }
+
+  nav {
+    gap: 0;
+    margin-inline: auto -4px;
+  }
+
+  nav a {
+    padding-inline: 4px;
+  }
+}
+
 .col,
 form,
 .boxes {

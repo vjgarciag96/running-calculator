@@ -18,6 +18,12 @@ always reach it.
 On the same page, the session planner adds up a session of segments at different paces:
 3 km at 4:15, 3 km at 4:30, then 10 km at 5:45 takes 1:23:45 over 16.00 km.
 
+A third tool, the course calculator, plans per-kilometre goal paces for a race course from its
+GPX file, slowing the climbs and speeding the descents so the total matches your goal time. A
+3.00 km course with a flat first km at 100 m, a km climbing to 150 m and a km back down to 100 m
+gives 4:53, 5:38 and 4:29 /km for 15:00. The page also shows the course's distance, total ascent
+and descent, and average pace. The file is read in your browser and never uploaded.
+
 ## Run locally
 
 You’ll need Node.js 22.18 or newer and Python 3 for the local server.
