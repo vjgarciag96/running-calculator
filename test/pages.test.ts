@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { page, robots, rootPage, sitemap, toolTemplate } from '../scripts/pages.ts';
+import { page, robots, rootPage, sitemap, siteTools, toolTemplate } from '../scripts/pages.ts';
 import { COURSE_ERRORS } from '../src/course.ts';
 
 // The templates the build uses, so a test fails when the build pairs a tool with the wrong one.
@@ -117,6 +117,30 @@ test('the Spanish hub links to the Spanish distance and course tools', () => {
     html,
     /<nav><a href="\.\/" aria-current="page">Ritmo<\/a><a href="distancia\/">Distancia<\/a><a href="recorrido\/">Recorrido<\/a><\/nav>/,
   );
+});
+
+test('outside a preview the site has only the pace tool', () => {
+  assert.deepEqual(siteTools(false), ['pace']);
+});
+
+test('a preview has the pace, distance and course tools', () => {
+  assert.deepEqual(siteTools(true), ['pace', 'distance', 'course']);
+});
+
+test('outside a preview the English hub links to no other tool', () => {
+  const html = page(template, 'en', { tools: siteTools(false) });
+
+  assert.match(html, /<nav><a href="\.\/" aria-current="page">Pace<\/a><\/nav>/);
+});
+
+test('outside a preview a Spanish distance page links to no other tool', () => {
+  const html = page(template, 'es', { preset: 'half', tools: siteTools(false) });
+
+  assert.match(html, /<nav><a href="\.\.\/" aria-current="page">Ritmo<\/a><\/nav>/);
+});
+
+test('page still fails on a link to a tool it does not know outside a preview', () => {
+  assert.throws(() => page('<a href="{nope}">x</a>', 'en', { tools: siteTools(false) }), /nope/);
 });
 
 test('page fails on a link to a tool it does not know', () => {
@@ -350,6 +374,42 @@ test('the sitemap lists the fourteen hub, distance, distance tool and course too
   assert.equal(xml, EXAMPLE_SITEMAP);
 });
 
+test('outside a preview the sitemap lists only the ten hub and distance pages', () => {
+  const xml = sitemap('https://example.com', siteTools(false));
+
+  assert.equal(xml, PUBLIC_SITEMAP);
+});
+
+test('a build without PREVIEW writes no distance or course tool and removes an earlier one', () => {
+  const site = build('https://example.com/', [], { staleDirs: ['en/distance', 'es/recorrido'] });
+
+  assert.deepEqual(
+    {
+      sitemap: readFileSync(join(site, 'sitemap.xml'), 'utf8'),
+      tools: ['en/distance', 'en/course', 'es/distancia', 'es/recorrido']
+        .filter((dir) => existsSync(join(site, dir))),
+      hub: existsSync(join(site, 'en/index.html')),
+    },
+    { sitemap: PUBLIC_SITEMAP, tools: [], hub: true },
+  );
+});
+
+test('a build with PREVIEW=1 writes the distance and course tools', () => {
+  const site = build('https://example.com/', [], { preview: true });
+
+  assert.deepEqual(
+    {
+      sitemap: readFileSync(join(site, 'sitemap.xml'), 'utf8'),
+      tools: ['en/distance', 'en/course', 'es/distancia', 'es/recorrido']
+        .filter((dir) => existsSync(join(site, dir, 'index.html'))),
+    },
+    {
+      sitemap: EXAMPLE_SITEMAP,
+      tools: ['en/distance', 'en/course', 'es/distancia', 'es/recorrido'],
+    },
+  );
+});
+
 test('the sitemap lists the distance tool in both languages', () => {
   const xml = sitemap('https://example.com');
 
@@ -374,7 +434,7 @@ test('a build with the origin writes the sitemap and robots', () => {
       robots: readFileSync(join(site, 'robots.txt'), 'utf8'),
     },
     {
-      sitemap: EXAMPLE_SITEMAP,
+      sitemap: PUBLIC_SITEMAP,
       robots: 'User-agent: *\nAllow: /\n\nSitemap: https://example.com/sitemap.xml\n',
     },
   );
@@ -606,8 +666,8 @@ test('the distance tool links to itself in each language when the origin is know
   ]);
 });
 
-test('a build writes the distance tool in each language', () => {
-  const site = build();
+test('a preview build writes the distance tool in each language', () => {
+  const site = build(undefined, [], { preview: true });
 
   assert.deepEqual(
     {
@@ -724,8 +784,8 @@ test('the course tool links to itself in each language, with no default, when th
   ]);
 });
 
-test('a build writes the course tool in each language', () => {
-  const site = build();
+test('a preview build writes the course tool in each language', () => {
+  const site = build(undefined, [], { preview: true });
 
   assert.deepEqual(
     {
@@ -756,6 +816,21 @@ const EXAMPLE_SITEMAP = `<?xml version="1.0" encoding="UTF-8"?>
 </urlset>
 `;
 
+const PUBLIC_SITEMAP = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://example.com/en/</loc></url>
+  <url><loc>https://example.com/en/5k/</loc></url>
+  <url><loc>https://example.com/en/10k/</loc></url>
+  <url><loc>https://example.com/en/half-marathon/</loc></url>
+  <url><loc>https://example.com/en/marathon/</loc></url>
+  <url><loc>https://example.com/es/</loc></url>
+  <url><loc>https://example.com/es/5k/</loc></url>
+  <url><loc>https://example.com/es/10k/</loc></url>
+  <url><loc>https://example.com/es/media-maraton/</loc></url>
+  <url><loc>https://example.com/es/maraton/</loc></url>
+</urlset>
+`;
+
 /** The distances checked and the two boxes' values, as the page opens. */
 function formState(html: string): { checked: string[]; time: string; pace: string } {
   return {
@@ -783,18 +858,29 @@ function linkTags(html: string): string[] {
 }
 
 /**
- * Runs the build script in a fresh folder, with `stale` files already in
- * its site/, and returns that site/.
+ * Runs the build script in a fresh folder, with `stale` files and `staleDirs` pages already in
+ * its site/, and returns that site/. With `preview` it builds with PREVIEW=1.
  */
-function build(siteUrl?: string, stale: string[] = []): string {
+function build(
+  siteUrl?: string,
+  stale: string[] = [],
+  { preview = false, staleDirs = [] }: { preview?: boolean; staleDirs?: string[] } = {},
+): string {
   const root = mkdtempSync(join(tmpdir(), 'pages-'));
   mkdirSync(join(root, 'site'));
   for (const file of stale) {
     writeFileSync(join(root, 'site', file), 'stale');
   }
-  const env = { ...process.env, SITE_URL: siteUrl };
+  for (const dir of staleDirs) {
+    mkdirSync(join(root, 'site', dir), { recursive: true });
+    writeFileSync(join(root, 'site', dir, 'index.html'), 'stale');
+  }
+  const env = { ...process.env, SITE_URL: siteUrl, PREVIEW: preview ? '1' : undefined };
   if (siteUrl === undefined) {
     delete env.SITE_URL;
+  }
+  if (!preview) {
+    delete env.PREVIEW;
   }
   execFileSync(process.execPath, [new URL('../scripts/pages.ts', import.meta.url).pathname], {
     cwd: root,
