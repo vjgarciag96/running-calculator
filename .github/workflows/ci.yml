@@ -22,7 +22,11 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run fmt:check
+      # The checks build the tools still in preview too, so they keep being tested while the image
+      # leaves them out.
       - run: npm run build
+        env:
+          PREVIEW: '1'
       - run: npm run size
       - run: npm test
       - run: npx playwright install --with-deps chromium webkit

@@ -1,7 +1,7 @@
 // Writes each tool's page per language from its template in src/, a pace page per distance in each
 // language, and a root page that sends visitors to theirs. Search engines only see the text that is
 // in the HTML, so each language, tool and distance needs a page of its own. Run after tsc:
-// `node scripts/pages.ts`.
+// `node scripts/pages.ts`. Tools still being polished are only built with PREVIEW=1.
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { solve } from '../src/inputs.ts';
 import { DISTANCES, type PresetId } from '../src/pace.ts';
@@ -31,18 +31,30 @@ const TOOLS: Record<Tool, { file: string; paths: Record<Locale, string> }> = {
   course: { file: 'course.html', paths: { en: 'en/course/', es: 'es/recorrido/' } },
 };
 
+// Tools kept off the public site until they are ready: without PREVIEW=1 the build writes no page
+// for them, links to them from nowhere and leaves them out of the sitemap.
+const PREVIEW_TOOLS: Tool[] = ['distance', 'course'];
+
+/** The tools a build puts on the site: every one in a preview, else only those ready. */
+export function siteTools(preview: boolean): Tool[] {
+  const tools = Object.keys(TOOLS) as Tool[];
+  return preview ? tools : tools.filter((tool) => !PREVIEW_TOOLS.includes(tool));
+}
+
 /** A page the build writes in each language: a tool's, or the pace tool's for one distance. */
 interface PageId {
   tool: Tool;
   preset?: PresetId;
 }
 
-const PAGES: PageId[] = [
-  { tool: 'pace' },
-  ...PRESETS.map((preset): PageId => ({ tool: 'pace', preset })),
-  { tool: 'distance' },
-  { tool: 'course' },
-];
+/** Every page the build writes for a site with these tools. */
+function pages(tools: Tool[]): PageId[] {
+  return tools.flatMap((tool): PageId[] =>
+    tool === 'pace'
+      ? [{ tool }, ...PRESETS.map((preset): PageId => ({ tool, preset }))]
+      : [{ tool }]
+  );
+}
 
 /** The tool's template from src/. */
 export function toolTemplate(tool: Tool): string {
@@ -51,12 +63,18 @@ export function toolTemplate(tool: Tool): string {
 
 /**
  * The template with every data-t and href="{tool}" filled in for the locale: the pace tool's hub
- * without a preset, else the distance's page, which opens on that distance.
+ * without a preset, else the distance's page, which opens on that distance. Links to a tool not in
+ * `tools`, the ones the site has, are left out.
  */
 export function page(
   template: string,
   locale: Locale,
-  { tool = 'pace', preset, origin }: { tool?: Tool; preset?: PresetId; origin?: string } = {},
+  { tool = 'pace', preset, origin, tools = siteTools(true) }: {
+    tool?: Tool;
+    preset?: PresetId;
+    origin?: string;
+    tools?: Tool[];
+  } = {},
 ): string {
   const id = { tool, preset };
   const here = path(locale, id);
@@ -66,7 +84,7 @@ export function page(
   if (tool === 'pace') {
     html = fillForm(html, preset ?? HUB_PRESET);
   }
-  html = fillLinks(html, here, locale);
+  html = fillLinks(html, here, locale, tools);
   return fillText(html, text);
 }
 
@@ -131,16 +149,23 @@ function fillForm(html: string, preset: PresetId): string {
     );
 }
 
-// Each href="{tool}" goes to that tool's page in the same language. A tool the build doesn't know,
-// or the page itself, means the placeholder is in the wrong template.
-function fillLinks(html: string, here: string, locale: Locale): string {
-  return html.replace(/href="\{([^"]*)\}"/g, (_, tool: string) => {
-    const to = Object.hasOwn(TOOLS, tool) ? TOOLS[tool as Tool].paths[locale] : undefined;
-    if (to === undefined || to === here) {
-      throw new Error(`template: no other tool for href="{${tool}}" on ${here}`);
-    }
-    return `href="${relative(here, to)}"`;
-  });
+// Each href="{tool}" goes to that tool's page in the same language, and a link to a tool the site
+// doesn't have is dropped. A tool the build doesn't know, or the page itself, means the placeholder
+// is in the wrong template.
+function fillLinks(html: string, here: string, locale: Locale, tools: Tool[]): string {
+  return html
+    .replace(
+      /<a [^>]*href="\{([^"]*)\}"[^>]*>[^<]*<\/a>/g,
+      (link, tool: string) =>
+        Object.hasOwn(TOOLS, tool) && !tools.includes(tool as Tool) ? '' : link,
+    )
+    .replace(/href="\{([^"]*)\}"/g, (_, tool: string) => {
+      const to = Object.hasOwn(TOOLS, tool) ? TOOLS[tool as Tool].paths[locale] : undefined;
+      if (to === undefined || to === here) {
+        throw new Error(`template: no other tool for href="{${tool}}" on ${here}`);
+      }
+      return `href="${relative(here, to)}"`;
+    });
 }
 
 /** The link from the page at `from` to the page at `to`: 'en/marathon/' to 'en/distance/' is '../distance/'. */
@@ -196,10 +221,13 @@ function languageName(locale: Locale): string {
   return name[0].toLocaleUpperCase(locale) + name.slice(1);
 }
 
-/** Every page the build writes, for search engines. The root only redirects, so it isn't listed. */
-export function sitemap(origin: string): string {
+/**
+ * Every page the build writes for a site with these tools, for search engines. The root only
+ * redirects, so it isn't listed.
+ */
+export function sitemap(origin: string, tools = siteTools(true)): string {
   const urls = LOCALES.flatMap((locale) =>
-    PAGES.map((id) => `  <url><loc>${origin}/${path(locale, id)}</loc></url>\n`)
+    pages(tools).map((id) => `  <url><loc>${origin}/${path(locale, id)}</loc></url>\n`)
   );
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -240,12 +268,19 @@ function escape(text: string): string {
 if (import.meta.filename === process.argv[1]) {
   // An empty SITE_URL, as the Dockerfile passes without the build arg, is no origin.
   const origin = process.env.SITE_URL?.replace(/\/$/, '') || undefined;
-  for (const { tool, preset } of PAGES) {
+  const tools = siteTools(process.env.PREVIEW === '1');
+  for (const { tool, preset } of pages(tools)) {
     const template = toolTemplate(tool);
     for (const locale of LOCALES) {
       const dir = `site/${path(locale, { tool, preset })}`;
       mkdirSync(dir, { recursive: true });
-      writeFileSync(`${dir}index.html`, page(template, locale, { tool, preset, origin }));
+      writeFileSync(`${dir}index.html`, page(template, locale, { tool, preset, origin, tools }));
+    }
+  }
+  // A tool left out must not keep an earlier preview build's pages.
+  for (const tool of PREVIEW_TOOLS.filter((tool) => !tools.includes(tool))) {
+    for (const locale of LOCALES) {
+      rmSync(`site/${TOOLS[tool].paths[locale]}`, { recursive: true, force: true });
     }
   }
   writeFileSync('site/index.html', rootPage(origin));
@@ -254,7 +289,7 @@ if (import.meta.filename === process.argv[1]) {
     rmSync('site/sitemap.xml', { force: true });
     rmSync('site/robots.txt', { force: true });
   } else {
-    writeFileSync('site/sitemap.xml', sitemap(origin));
+    writeFileSync('site/sitemap.xml', sitemap(origin, tools));
     writeFileSync('site/robots.txt', robots(origin));
   }
 }

@@ -9,6 +9,9 @@ Your goal stays fixed when you switch distances.
 The calculator also shows men's and women's world records for each distance and is
 available in English and Spanish. [Open the calculator](https://runningtools.duckdns.org/)
 
+The distance and course tools below are still being polished, so the public site leaves them
+out. Build with `PREVIEW=1` to include them.
+
 A second tool, the distance calculator, works out whichever of distance, time or pace you
 leave out: 1:15:00 at 5:45 /km reaches 13.04 km, and 13.04 km at 5:45 /km takes 1:14:59.
 Type in any box. One box stays pinned while the other two take turns being calculated, and
@@ -30,7 +33,7 @@ You’ll need Node.js 22.18 or newer and Python 3 for the local server.
 
 ```sh
 npm ci
-npm run build
+npm run build              # or PREVIEW=1 npm run build, with the distance and course tools
 python3 -m http.server 8000 --bind 127.0.0.1 --directory site
 ```
 
